@@ -1,0 +1,548 @@
+#!/usr/bin/env bash
+# ---------------------------------------------------------------------------
+# ZeroSpecter launcher
+#
+#   bash start                 interactive interface
+#   bash start example.com -m all --yes --i-have-authorization
+#   bash start --self-test     install dev dependencies and run the test suite
+#   bash start --check-deps    report the environment without changing it
+#   bash start --update-deps   force a clean dependency reinstall
+#   bash start --system-python use the current interpreter, skip the virtualenv
+#   bash start --help          this help
+#
+# The virtual environment is created once and reused. If the project directory
+# cannot host a virtualenv (Android /sdcard rejects symlinks and execution, some
+# network mounts are noexec), the launcher automatically falls back to
+# $HOME/.zerospecter/venv and finally to the system interpreter.
+# ---------------------------------------------------------------------------
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT" || { echo "cannot enter $ROOT" >&2; exit 1; }
+
+# Some shells export PIP_USER=1, which makes every install inside a virtualenv
+# fail with "User site-packages are not visible in this virtualenv".
+export PIP_USER=0
+export PIP_DISABLE_PIP_VERSION_CHECK=1
+
+REQ="$ROOT/requirements.txt"
+REQ_DEV="$ROOT/requirements-dev.txt"
+MIN_MAJOR=3
+MIN_MINOR=11
+
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  C_P='\033[38;5;99m'; C_C='\033[38;5;51m'; C_R='\033[38;5;203m'
+  C_Y='\033[38;5;214m'; C_D='\033[2m'; C_0='\033[0m'
+else
+  C_P=''; C_C=''; C_R=''; C_Y=''; C_D=''; C_0=''
+fi
+
+# QUIET=1 hides the setup narration; only problems are printed, in red.
+QUIET=1
+
+step() { [ "$QUIET" -eq 0 ] && printf "${C_C}==>${C_0} %s\n" "$*"; return 0; }
+ok()   { [ "$QUIET" -eq 0 ] && printf "${C_P}  ok${C_0} %s\n" "$*"; return 0; }
+warn() { printf "${C_R}  ! %s${C_0}\n" "$*" >&2; return 0; }
+dim()  { [ "$QUIET" -eq 0 ] && printf "${C_D}%s${C_0}\n" "$*"; return 0; }
+note() { printf "${C_D}  %s${C_0}\n" "$*"; return 0; }
+die()  { printf "${C_R}error:${C_0} %s\n" "$*" >&2; exit 1; }
+
+usage() {
+  cat <<'EOF'
+ZeroSpecter - advanced security assessment framework
+
+LAUNCHER
+  bash start                     Set up (first run) and open the interactive menu
+  bash start <target>            Scan it; authorisation is confirmed with one question
+  bash start <target> [options]  Run a scan non-interactively
+  bash start --self-test         Install test dependencies and run the test suite
+  bash start --check-deps        Show the environment state without modifying it
+  bash start --update-deps       Force a clean reinstall of dependencies
+  bash start --system-python     Skip the virtualenv, use the current interpreter
+  bash start --init-only         Create configuration and directories, then exit
+  bash start --doctor            Diagnose imports, checks and leftover files
+  bash start --verify-detection  Prove the detection engine on a local lab
+  bash start --verify-render     Prove JS rendering on the local SPA fixture
+  bash start --verbose           Show every setup step (hidden by default)
+  bash start --help              Show this help
+
+SCAN OPTIONS
+  -m, --module <list>            all | files | dirs | infra | vuln  (default: all)
+  -o, --output <dir>             Report output directory
+      --config <file>            Alternative config.yaml
+      --wordlist <file>          External wordlist for directory discovery
+      --wordlist-tier <tier>     small | medium | large  (default: small)
+      --threads <n>              Concurrency (default: 20)
+      --timeout <seconds>        Per-request timeout (default: 10)
+      --rate <rps>               Global requests per second (default: 25)
+      --depth <n>                Directory recursion depth (default: 2)
+      --ports <spec>             top100 | web | db | 22,80,443 | 1-1024
+      --extensions <list>        Extensions to probe, e.g. php,html,bak
+      --checks <list>            Subset of web checks to run
+      --formats <list>           json,html,csv,sarif
+      --resume                   Skip modules already completed for this target
+      --json-stream              Write findings as JSON lines while scanning
+      --no-ui                    Disable the live dashboard
+      --no-color                 Disable colour
+      --ascii                    ASCII-only decorations
+      --include-subdomains       Allow subdomains of the target
+      --lab-mode                 Allow loopback/private targets (isolated testing)
+      --force                    Overwrite existing report files
+      --yes                      Non-interactive confirmation
+      --i-have-authorization     Non-interactive authorisation confirmation
+  -v, --verbose                  Verbose logging
+
+AUTHORISATION
+  Non-interactive scans require BOTH --yes and --i-have-authorization.
+  Only scan systems you own or have explicit written permission to test.
+
+ENVIRONMENT
+  ZEROSPECTER_PYTHON=<path>      Force a specific interpreter (e.g. python3.12)
+  ZEROSPECTER_VENV=<path>        Force a specific virtualenv location
+  ZEROSPECTER_HOME=<path>        Relocate config, history, reports and logs
+
+ANDROID / TERMUX
+  /sdcard cannot host a virtualenv (no symlinks, no execute permission). The
+  launcher detects this and puts the virtualenv in $HOME/.zerospecter/venv.
+  If pip has to compile packages, install the toolchain first:
+      pkg install python rust clang binutils pkg-config libffi openssl
+
+DATA LOCATIONS
+  ~/.zerospecter/config.yaml     Settings
+  ~/.zerospecter/history.db      Scan history
+  ~/.zerospecter/reports/        Generated reports
+  ~/.zerospecter/logs/           Structured logs
+EOF
+}
+
+# ---------------------------------------------------------------- arguments
+MODE="run"
+FORCE_SYSTEM_PYTHON=0
+PASSTHROUGH=()
+for arg in "$@"; do
+  case "$arg" in
+    --self-test)     MODE="self-test" ;;
+    --check-deps)    MODE="check-deps" ;;
+    --update-deps)   MODE="update-deps" ;;
+    --init-only)     MODE="init-only" ;;
+    --doctor)        MODE="doctor" ;;
+    --verify-detection) MODE="verify-detection" ;;
+    --verify-render) MODE="verify-render" ;;
+    --verbose|-v)    QUIET=0 ;;
+    --system-python) FORCE_SYSTEM_PYTHON=1 ;;
+    --help|-h)       MODE="help" ;;
+    *)               PASSTHROUGH+=("$arg") ;;
+  esac
+done
+
+if [ "$MODE" = "help" ]; then
+  usage
+  exit 0
+fi
+
+if [ "${ZEROSPECTER_SYSTEM_PYTHON:-0}" = "1" ]; then
+  FORCE_SYSTEM_PYTHON=1
+fi
+
+# ------------------------------------------------------------------- python
+python_ok() {
+  "$1" -c "import sys; raise SystemExit(0 if sys.version_info[:2] >= ($MIN_MAJOR, $MIN_MINOR) else 1)" 2>/dev/null
+}
+
+find_python() {
+  local candidate
+  # An explicit interpreter wins: useful when the newest Python is installed
+  # outside PATH (Homebrew, deadsnakes, pyenv) or when a distro default is old.
+  if [ -n "${ZEROSPECTER_PYTHON:-}" ]; then
+    if command -v "$ZEROSPECTER_PYTHON" >/dev/null 2>&1 && python_ok "$ZEROSPECTER_PYTHON"; then
+      printf '%s' "$ZEROSPECTER_PYTHON"
+      return 0
+    fi
+    printf "${C_R}error:${C_0} ZEROSPECTER_PYTHON=%s is not a Python %s.%s+ interpreter.\n" \
+      "$ZEROSPECTER_PYTHON" "$MIN_MAJOR" "$MIN_MINOR" >&2
+    return 1
+  fi
+  for candidate in python3.13 python3.12 python3.11 python3 python; do
+    if command -v "$candidate" >/dev/null 2>&1 && python_ok "$candidate"; then
+      printf '%s' "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+SYSTEM_PY="$(find_python)" || {
+  printf "${C_R}error:${C_0} Python %s.%s or newer is required but was not found.\n" "$MIN_MAJOR" "$MIN_MINOR" >&2
+  printf "  Debian/Ubuntu: sudo apt install python3.11 python3.11-venv\n" >&2
+  printf "  Termux/Android: pkg install python\n" >&2
+  exit 1
+}
+PY_VERSION="$("$SYSTEM_PY" -c 'import sys; print("%d.%d.%d" % sys.version_info[:3])')"
+
+# --------------------------------------------------------------------- venv
+VENV=""
+PY=""
+STAMP=""
+USING_SYSTEM_PYTHON=0
+
+venv_ready() {
+  [ -x "$1/bin/python" ] && python_ok "$1/bin/python"
+}
+
+# A virtualenv needs symlinks and execute permission. /sdcard, FAT, exFAT and
+# many network mounts have neither, so creation is attempted and verified.
+try_create_venv() {
+  local target="$1"
+  rm -rf "$target" 2>/dev/null
+  mkdir -p "$(dirname "$target")" 2>/dev/null || return 1
+
+  if "$SYSTEM_PY" -m venv "$target" >/dev/null 2>&1 && venv_ready "$target"; then
+    return 0
+  fi
+  rm -rf "$target" 2>/dev/null
+
+  # --copies avoids symlinking the interpreter itself.
+  if "$SYSTEM_PY" -m venv --copies "$target" >/dev/null 2>&1 && venv_ready "$target"; then
+    return 0
+  fi
+  rm -rf "$target" 2>/dev/null
+  return 1
+}
+
+venv_candidates() {
+  if [ -n "${ZEROSPECTER_VENV:-}" ]; then
+    printf '%s\n' "$ZEROSPECTER_VENV"
+  fi
+  printf '%s\n' "$ROOT/.venv"
+  printf '%s\n' "$HOME/.zerospecter/venv"
+  printf '%s\n' "${TMPDIR:-/tmp}/zerospecter-venv"
+}
+
+select_system_python() {
+  USING_SYSTEM_PYTHON=1
+  VENV=""
+  PY="$SYSTEM_PY"
+  STAMP="$HOME/.zerospecter/.deps-system-$(printf '%s' "$ROOT" | cksum | cut -d' ' -f1)"
+  mkdir -p "$HOME/.zerospecter" 2>/dev/null || STAMP="/tmp/zerospecter-deps-stamp"
+  warn "using the system interpreter ($SYSTEM_PY) - no virtualenv"
+}
+
+ensure_python_env() {
+  if [ "$FORCE_SYSTEM_PYTHON" = "1" ]; then
+    select_system_python
+    return 0
+  fi
+
+  local candidate
+  while IFS= read -r candidate; do
+    [ -n "$candidate" ] || continue
+    if venv_ready "$candidate"; then
+      VENV="$candidate"; PY="$VENV/bin/python"; STAMP="$VENV/.zerospecter-deps"
+      ok "virtual environment ready at $VENV"
+      return 0
+    fi
+    if [ -d "$candidate" ]; then
+      warn "$candidate exists but is not a usable virtualenv; rebuilding"
+    fi
+    step "Creating virtual environment at $candidate"
+    if try_create_venv "$candidate"; then
+      VENV="$candidate"; PY="$VENV/bin/python"; STAMP="$VENV/.zerospecter-deps"
+      ok "virtual environment ready ($PY_VERSION) at $VENV"
+      return 0
+    fi
+    warn "cannot create a virtualenv in $(dirname "$candidate") (symlinks or execute permission missing)"
+  done <<EOF
+$(venv_candidates)
+EOF
+
+  warn "no writable location could host a virtualenv"
+  select_system_python
+}
+
+# --------------------------------------------------------------- dependencies
+req_hash() {
+  cat "$REQ" | cksum | cut -d' ' -f1
+}
+
+deps_importable() {
+  "$PY" -c 'import aiohttp, rich, typer, pydantic, yaml, jinja2, dns.resolver' >/dev/null 2>&1
+}
+
+deps_satisfied() {
+  [ -f "$STAMP" ] || return 1
+  [ "$(cat "$STAMP" 2>/dev/null)" = "$(req_hash)" ] || return 1
+  deps_importable
+}
+
+install_hints() {
+  printf "\n${C_D}What to check:${C_0}\n" >&2
+  printf "  1. Internet access: pip must reach PyPI.\n" >&2
+  printf "  2. Android/Termux: pkg install python rust clang binutils pkg-config libffi openssl\n" >&2
+  printf "     (pydantic-core and aiohttp compile from source on Android)\n" >&2
+  printf "  3. If the packages are already installed system-wide:\n" >&2
+  printf "     bash start --system-python\n" >&2
+  printf "  4. Retry with a clean environment: bash start --update-deps\n\n" >&2
+}
+
+install_deps() {
+  local force="${1:-no}"
+  if [ "$force" != "yes" ] && deps_satisfied; then
+    ok "dependencies already installed (requirements unchanged)"
+    return 0
+  fi
+
+  # The only message shown in quiet mode: installing takes a while and silence
+  # would look like a hang.
+  [ "$QUIET" -eq 1 ] && printf "${C_D}  installing dependencies, this happens once (~30s) ...${C_0}\n"
+  step "Installing dependencies (this happens once)"
+  if [ "$USING_SYSTEM_PYTHON" = "0" ]; then
+    "$PY" -m pip install --quiet --upgrade pip >/dev/null 2>&1 || warn "pip self-upgrade skipped"
+  fi
+
+  if ! "$PY" -m pip install --quiet -r "$REQ"; then
+    if [ "$USING_SYSTEM_PYTHON" = "0" ]; then
+      warn "install into the virtualenv failed; trying the system interpreter"
+      select_system_python
+      if ! "$PY" -m pip install --quiet --user -r "$REQ"; then
+        install_hints
+        die "dependency installation failed"
+      fi
+    else
+      if ! "$PY" -m pip install --quiet --user -r "$REQ"; then
+        install_hints
+        die "dependency installation failed"
+      fi
+    fi
+  fi
+
+  if [ "$USING_SYSTEM_PYTHON" = "0" ]; then
+    "$PY" -m pip install --quiet -e "$ROOT" --no-deps >/dev/null 2>&1 \
+      || warn "editable install skipped (python -m zerospecter still works)"
+  fi
+  req_hash > "$STAMP" 2>/dev/null || true
+  deps_importable || { install_hints; die "dependencies installed but not importable"; }
+  ok "dependencies installed"
+}
+
+install_dev_deps() {
+  step "Installing test dependencies"
+  "$PY" -m pip install --quiet -r "$REQ_DEV" || die "failed to install test dependencies"
+  ok "test dependencies installed"
+}
+
+init_project() {
+  step "Initialising configuration and data directories"
+  local output
+  output=$("$PY" - <<'PYCODE'
+from zerospecter.config import ensure_dirs, write_default_config
+paths = ensure_dirs()
+path = write_default_config()
+print(f"    home      {paths['home']}")
+print(f"    reports   {paths['reports']}")
+print(f"    logs      {paths['logs']}")
+print(f"    config    {path}")
+PYCODE
+) || die "initialisation failed"
+  if [ "$QUIET" -eq 0 ]; then
+    printf '%s\n' "$output"
+  fi
+  ok "project initialised"
+}
+
+verify_install() {
+  step "Verifying installation"
+  local output
+  if ! output=$("$PY" - <<'PYCODE' 2>&1
+import sys
+import zerospecter
+from zerospecter.modules import MODULES
+from zerospecter.checks import load_checks, load_failures
+from zerospecter.report import GENERATORS
+
+checks = load_checks()
+failures = load_failures()
+print(f"    version   {zerospecter.__version__}")
+print(f"    modules   {len(MODULES)}: {', '.join(MODULES)}")
+print(f"    checks    {len(checks)} registered")
+print(f"    reports   {', '.join(sorted(GENERATORS))}")
+for name, reason in failures.items():
+    print(f"    skipped   check module '{name}': {reason}")
+if failures:
+    print("    hint      files under zerospecter/checks that are not part of this")
+    print("              release should be deleted; run 'bash start --doctor'")
+if len(MODULES) < 4 or len(checks) < 30:
+    sys.exit(f"unexpected component count (modules={len(MODULES)}, checks={len(checks)})")
+PYCODE
+  ); then
+    printf '%s\n' "$output" >&2
+    die "verification failed - run 'bash start --update-deps'"
+  fi
+  [ "$QUIET" -eq 0 ] && printf '%s\n' "$output"
+  ok "installation verified"
+}
+
+run_doctor() {
+  step "Diagnostics"
+  "$PY" - <<'PYCODE'
+import importlib
+import sys
+from pathlib import Path
+
+import zerospecter
+
+package = Path(zerospecter.__file__).resolve().parent
+print(f"    package   {package}")
+print(f"    python    {sys.version.split()[0]}  ({sys.executable})")
+
+broken = []
+for name in ("config", "history", "core.models", "core.scope", "core.http",
+             "core.engine", "recon.tech", "recon.ports", "checks", "modules",
+             "report", "ui.dashboard", "cli"):
+    try:
+        importlib.import_module(f"zerospecter.{name}")
+        print(f"    ok        zerospecter.{name}")
+    except Exception as exc:
+        broken.append(name)
+        print(f"    FAILED    zerospecter.{name}: {type(exc).__name__}: {exc}")
+
+skipped = {}
+try:
+    from zerospecter.checks import load_checks, load_failures
+    registry = load_checks()
+    print(f"    checks    {len(registry)} registered")
+    skipped = load_failures()
+    for module_name, reason in skipped.items():
+        print(f"    SKIPPED   zerospecter/checks/{module_name}.py: {reason}")
+        print("              -> not part of this release; delete the file")
+except Exception as exc:
+    broken.append("checks")
+    print(f"    FAILED    check registry: {type(exc).__name__}: {exc}")
+
+py_files = sorted(path.name for path in (package / "checks").glob("*.py"))
+print(f"    files     {', '.join(py_files)}")
+
+if broken:
+    print("    result    BROKEN - replace the project folder with a clean copy")
+    sys.exit(1)
+if skipped:
+    print(f"    result    working, but {len(skipped)} leftover check file(s) skipped")
+    sys.exit(0)
+print("    result    healthy")
+PYCODE
+}
+
+run_self_test() {
+  install_dev_deps
+  step "Running the test suite"
+  if "$PY" -m pytest -q; then
+    ok "self-test passed"
+  else
+    die "self-test failed - see the output above"
+  fi
+  step "Static analysis"
+  if "$PY" -m ruff check . >/dev/null 2>&1; then
+    ok "ruff: clean"
+  else
+    warn "ruff reported issues (non-fatal)"
+  fi
+}
+
+check_deps() {
+  step "Environment check"
+  printf "    python    %s (%s)\n" "$PY_VERSION" "$(command -v "$SYSTEM_PY")"
+  printf "    project   %s\n" "$ROOT"
+  if [ "$FORCE_SYSTEM_PYTHON" = "1" ]; then
+    printf "    mode      system interpreter (forced)\n"
+  else
+    local found=""
+    while IFS= read -r candidate; do
+      [ -n "$candidate" ] || continue
+      if venv_ready "$candidate"; then
+        found="$candidate"; break
+      fi
+    done <<EOF
+$(venv_candidates)
+EOF
+    if [ -n "$found" ]; then
+      printf "    venv      %s\n" "$found"
+    else
+      printf "    venv      none yet (run 'bash start')\n"
+    fi
+  fi
+  local probe="$SYSTEM_PY"
+  if [ -n "${found:-}" ]; then probe="$found/bin/python"; fi
+  if "$probe" -c 'import aiohttp, rich, typer, pydantic, yaml, jinja2, dns.resolver' 2>/dev/null; then
+    printf "    deps      satisfied\n"
+  else
+    printf "    deps      missing or incomplete\n"
+  fi
+  "$probe" - <<'PYCODE'
+import importlib
+for name in ("aiohttp", "rich", "typer", "pydantic", "yaml", "jinja2", "dns", "pytest"):
+    try:
+        module = importlib.import_module(name)
+        print(f"    {name:<10} {getattr(module, '__version__', 'installed')}")
+    except Exception:
+        print(f"    {name:<10} MISSING")
+PYCODE
+}
+
+# ------------------------------------------------------------------- main
+case "$MODE" in
+  check-deps)
+    check_deps
+    exit 0
+    ;;
+  update-deps)
+    ensure_python_env
+    install_deps yes
+    init_project
+    verify_install
+    exit 0
+    ;;
+  self-test)
+    ensure_python_env
+    install_deps
+    init_project
+    verify_install
+    run_self_test
+    exit 0
+    ;;
+  init-only)
+    ensure_python_env
+    install_deps
+    init_project
+    exit 0
+    ;;
+  doctor)
+    QUIET=0
+    ensure_python_env
+    install_deps
+    init_project
+    run_doctor
+    exit $?
+    ;;
+  verify-detection)
+    ensure_python_env
+    install_deps
+    "$PY" "$ROOT/tools/verify_detection.py"
+    exit $?
+    ;;
+  verify-render)
+    ensure_python_env
+    install_deps
+    "$PY" -m pip install -q "playwright>=1.44,<2" 2>/dev/null || true
+    "$PY" -m playwright install chromium >/dev/null 2>&1 || \
+      printf "  Chromium download failed; run: %s -m playwright install chromium\n" "$PY"
+    "$PY" "$ROOT/tools/verify_render.py"
+    exit $?
+    ;;
+  run)
+    ensure_python_env
+    install_deps
+    init_project
+    verify_install
+    [ "$QUIET" -eq 0 ] && printf "${C_P}  launch${C_0} %s\n\n" "starting ZeroSpecter"
+    exec "$PY" -m zerospecter ${PASSTHROUGH[@]+"${PASSTHROUGH[@]}"}
+    ;;
+esac

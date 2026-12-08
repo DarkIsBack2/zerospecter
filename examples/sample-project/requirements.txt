@@ -1,0 +1,4 @@
+# Sample manifest used by the dependency analysis example.
+Django==4.0.0
+PyYAML==5.3
+requests==2.28.0

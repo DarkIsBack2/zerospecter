@@ -1,0 +1,2705 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "ZeroSpecter",
+          "version": "2.0.0",
+          "informationUri": "https://github.com/AlmunharifHamoudi/",
+          "organization": "ZeroSpecter",
+          "properties": {
+            "telegram": "@VlP_12",
+            "github": "https://github.com/AlmunharifHamoudi/"
+          },
+          "rules": [
+            {
+              "id": "ZS/sensitive-file",
+              "name": "sensitive-file",
+              "shortDescription": {
+                "text": "Exposed sensitive file: /.env"
+              },
+              "fullDescription": {
+                "text": "Environment file typically holding database passwords, API keys and signing secrets."
+              },
+              "help": {
+                "text": "Rotate any exposed credential immediately and remove the file from the deployment."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "files",
+                  "critical",
+                  "CWE-538"
+                ],
+                "security-severity": "9.5",
+                "precision": "certain",
+                "cwe": "CWE-538",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/files",
+              "name": "files",
+              "shortDescription": {
+                "text": "Credential file exposed: /.env"
+              },
+              "fullDescription": {
+                "text": "Environment file with live credentials"
+              },
+              "help": {
+                "text": "Remove the file from the web root or block it at the edge."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "arsenal",
+                  "critical",
+                  "CWE-538"
+                ],
+                "security-severity": "9.5",
+                "precision": "high",
+                "cwe": "CWE-538",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/vcs",
+              "name": "vcs",
+              "shortDescription": {
+                "text": "Version control metadata exposed: /.git/config"
+              },
+              "fullDescription": {
+                "text": "Exposed Git repository configuration"
+              },
+              "help": {
+                "text": "Remove the file from the web root or block it at the edge."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "arsenal",
+                  "critical",
+                  "CWE-527"
+                ],
+                "security-severity": "9.5",
+                "precision": "high",
+                "cwe": "CWE-527",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/cve-correlation",
+              "name": "cve-correlation",
+              "shortDescription": {
+                "text": "Potential exposure: PHP 7.4.3 matches CVE-2024-4577"
+              },
+              "fullDescription": {
+                "text": "CGI argument injection on Windows leading to code execution."
+              },
+              "help": {
+                "text": "Confirm the exact installed version, review the advisory and upgrade. This is a version-based correlation, not a confirmed vulnerability."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "infra",
+                  "critical",
+                  "CWE-1104"
+                ],
+                "security-severity": "9.5",
+                "precision": "low",
+                "cwe": "CWE-1104",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/dependency-vulnerability",
+              "name": "dependency-vulnerability",
+              "shortDescription": {
+                "text": "PyYAML 5.3 matches CVE-2020-14343"
+              },
+              "fullDescription": {
+                "text": "Full loader allows arbitrary code execution through crafted YAML."
+              },
+              "help": {
+                "text": "Upgrade PyYAML past <5.4 and verify the change against the vendor advisory."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "deps",
+                  "critical",
+                  "CWE-502"
+                ],
+                "security-severity": "9.5",
+                "precision": "low",
+                "cwe": "CWE-502",
+                "scanType": "source"
+              }
+            },
+            {
+              "id": "ZS/cors-policy",
+              "name": "cors-policy",
+              "shortDescription": {
+                "text": "CORS reflects arbitrary origins with credentials"
+              },
+              "fullDescription": {
+                "text": "Any website can read authenticated responses from this endpoint on behalf of a logged-in victim."
+              },
+              "help": {
+                "text": "Return Access-Control-Allow-Origin only for an explicit allow-list of trusted origins, and never combine a wildcard with credentials."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "vuln",
+                  "high",
+                  "CWE-942"
+                ],
+                "security-severity": "5.3",
+                "precision": "certain",
+                "cwe": "CWE-942",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/jwt-configuration",
+              "name": "jwt-configuration",
+              "shortDescription": {
+                "text": "JWT uses the 'none' algorithm"
+              },
+              "fullDescription": {
+                "text": "A token with alg=none is accepted without any signature check if the server is naive."
+              },
+              "help": {
+                "text": "Reject alg=none, pin a strong algorithm server-side, always set short exp and aud/iss claims, and keep tokens in HttpOnly cookies rather than URLs or storage."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "vuln",
+                  "high",
+                  "CWE-347"
+                ],
+                "security-severity": "5.3",
+                "precision": "certain",
+                "cwe": "CWE-347",
+                "scanType": "passive"
+              }
+            },
+            {
+              "id": "ZS/cors",
+              "name": "cors",
+              "shortDescription": {
+                "text": "CORS reflects the origin: https://evil.example"
+              },
+              "fullDescription": {
+                "text": "Any origin can read authenticated responses."
+              },
+              "help": {
+                "text": "Echo only known origins and never combine a wildcard with credentials."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "arsenal",
+                  "high",
+                  "CWE-942"
+                ],
+                "security-severity": "8.0",
+                "precision": "high",
+                "cwe": "CWE-942",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/py-pickle",
+              "name": "py-pickle",
+              "shortDescription": {
+                "text": "Deserialisation of untrusted data (pickle) (app.py:32)"
+              },
+              "fullDescription": {
+                "text": "A crafted pickle executes arbitrary code during loading."
+              },
+              "help": {
+                "text": "Use JSON or another data-only format for untrusted input."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "code",
+                  "high",
+                  "CWE-502"
+                ],
+                "security-severity": "8.0",
+                "precision": "medium",
+                "cwe": "CWE-502",
+                "scanType": "source"
+              }
+            },
+            {
+              "id": "ZS/py-hardcoded-secret",
+              "name": "py-hardcoded-secret",
+              "shortDescription": {
+                "text": "Hardcoded credential or key (app.py:13)"
+              },
+              "fullDescription": {
+                "text": "The secret ships with the code and cannot be rotated per environment."
+              },
+              "help": {
+                "text": "Load secrets from the environment or a secret manager."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "code",
+                  "high",
+                  "CWE-798"
+                ],
+                "security-severity": "8.0",
+                "precision": "medium",
+                "cwe": "CWE-798",
+                "scanType": "source"
+              }
+            },
+            {
+              "id": "ZS/xss",
+              "name": "xss",
+              "shortDescription": {
+                "text": "Reflected XSS via tag-script-breakout"
+              },
+              "fullDescription": {
+                "text": "User input is returned unencoded, so script executes in the victim's browser."
+              },
+              "help": {
+                "text": "Encode output contextually and enforce a strict CSP."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "arsenal",
+                  "high",
+                  "CWE-79"
+                ],
+                "security-severity": "8.0",
+                "precision": "medium",
+                "cwe": "CWE-79",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/py-os-system",
+              "name": "py-os-system",
+              "shortDescription": {
+                "text": "os.system / os.popen execution (app.py:27)"
+              },
+              "fullDescription": {
+                "text": "The command string is executed by a shell."
+              },
+              "help": {
+                "text": "Use subprocess with a list of arguments."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "code",
+                  "high",
+                  "CWE-78"
+                ],
+                "security-severity": "8.0",
+                "precision": "medium",
+                "cwe": "CWE-78",
+                "scanType": "source"
+              }
+            },
+            {
+              "id": "ZS/bypass",
+              "name": "bypass",
+              "shortDescription": {
+                "text": "Access-control bypass (trailing-slash) on /admin"
+              },
+              "fullDescription": {
+                "text": "A protected path is reachable through an alternative encoding."
+              },
+              "help": {
+                "text": "Normalise the path before the authorisation decision."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "arsenal",
+                  "high",
+                  "CWE-284"
+                ],
+                "security-severity": "8.0",
+                "precision": "low",
+                "cwe": "CWE-284",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/cookie-attributes",
+              "name": "cookie-attributes",
+              "shortDescription": {
+                "text": "Cookie 'PHPSESSID' is missing protective attributes"
+              },
+              "fullDescription": {
+                "text": "Cookies without these attributes can be sent over plain HTTP, read by injected scripts, or attached to cross-site requests."
+              },
+              "help": {
+                "text": "Mark session cookies Secure and HttpOnly, set SameSite=Lax or Strict, and avoid Domain attributes that widen the cookie scope."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "vuln",
+                  "medium",
+                  "CWE-1004"
+                ],
+                "security-severity": "3.1",
+                "precision": "certain",
+                "cwe": "CWE-1004",
+                "scanType": "passive"
+              }
+            },
+            {
+              "id": "ZS/security-headers",
+              "name": "security-headers",
+              "shortDescription": {
+                "text": "Missing Content-Security-Policy header"
+              },
+              "fullDescription": {
+                "text": "Without a CSP the browser will execute any injected script, which turns a single reflection into full cross-site scripting."
+              },
+              "help": {
+                "text": "Set Strict-Transport-Security, Content-Security-Policy, X-Content-Type-Options: nosniff, X-Frame-Options (or CSP frame-ancestors), Referrer-Policy and Permissions-Policy at the edge or application layer."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "vuln",
+                  "medium",
+                  "CWE-693"
+                ],
+                "security-severity": "3.7",
+                "precision": "certain",
+                "cwe": "CWE-693",
+                "scanType": "passive"
+              }
+            },
+            {
+              "id": "ZS/open-redirect",
+              "name": "open-redirect",
+              "shortDescription": {
+                "text": "Open redirect via parameter 'url'"
+              },
+              "fullDescription": {
+                "text": "Attackers can craft trusted links that bounce users to a malicious site, which undermines phishing defences."
+              },
+              "help": {
+                "text": "Resolve redirect targets against an allow-list of local paths and reject any absolute URL that leaves the application origin."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "vuln",
+                  "medium",
+                  "CWE-601"
+                ],
+                "security-severity": "4.3",
+                "precision": "certain",
+                "cwe": "CWE-601",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/tls-configuration",
+              "name": "tls-configuration",
+              "shortDescription": {
+                "text": "Site is served over plain HTTP"
+              },
+              "fullDescription": {
+                "text": "Credentials and session cookies travel in clear text."
+              },
+              "help": {
+                "text": "Serve TLS 1.2 or newer only, use a certificate from a trusted CA, enable automatic renewal and redirect all plain HTTP traffic to HTTPS."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "vuln",
+                  "medium",
+                  "CWE-326"
+                ],
+                "security-severity": "5.9",
+                "precision": "certain",
+                "cwe": "CWE-326",
+                "scanType": "passive"
+              }
+            },
+            {
+              "id": "ZS/config",
+              "name": "config",
+              "shortDescription": {
+                "text": "Configuration exposed: /debug"
+              },
+              "fullDescription": {
+                "text": "Debug page"
+              },
+              "help": {
+                "text": "Remove the file from the web root or block it at the edge."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "arsenal",
+                  "medium",
+                  "CWE-16"
+                ],
+                "security-severity": "5.5",
+                "precision": "high",
+                "cwe": "CWE-16",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/listing",
+              "name": "listing",
+              "shortDescription": {
+                "text": "Exposed directory or surface: /admin/"
+              },
+              "fullDescription": {
+                "text": "Administrative area"
+              },
+              "help": {
+                "text": "Remove the file from the web root or block it at the edge."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "arsenal",
+                  "medium",
+                  "CWE-548"
+                ],
+                "security-severity": "5.5",
+                "precision": "high",
+                "cwe": "CWE-548",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/redirect",
+              "name": "redirect",
+              "shortDescription": {
+                "text": "Open redirect via absolute-https"
+              },
+              "fullDescription": {
+                "text": "Attackers can bounce users to an arbitrary domain from a trusted link."
+              },
+              "help": {
+                "text": "Resolve redirect targets against an allowlist of paths or hosts."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "arsenal",
+                  "medium",
+                  "CWE-601"
+                ],
+                "security-severity": "5.5",
+                "precision": "high",
+                "cwe": "CWE-601",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/admin",
+              "name": "admin",
+              "shortDescription": {
+                "text": "Administrative surface: /admin/"
+              },
+              "fullDescription": {
+                "text": "An administrative interface is reachable without authentication."
+              },
+              "help": {
+                "text": "Put the interface behind authentication and an IP allowlist."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "arsenal",
+                  "medium",
+                  "CWE-284"
+                ],
+                "security-severity": "5.5",
+                "precision": "medium",
+                "cwe": "CWE-284",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/py-debug-on",
+              "name": "py-debug-on",
+              "shortDescription": {
+                "text": "Debug mode enabled (app.py:14)"
+              },
+              "fullDescription": {
+                "text": "Debug mode leaks stack traces and settings, and enables the debugger."
+              },
+              "help": {
+                "text": "Read DEBUG from the environment and default to False."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "code",
+                  "medium",
+                  "CWE-489"
+                ],
+                "security-severity": "5.5",
+                "precision": "medium",
+                "cwe": "CWE-489",
+                "scanType": "source"
+              }
+            },
+            {
+              "id": "ZS/information-disclosure",
+              "name": "information-disclosure",
+              "shortDescription": {
+                "text": "Diagnostic endpoint reachable"
+              },
+              "fullDescription": {
+                "text": "Diagnostic endpoints frequently expose environment variables, connection strings and internal state."
+              },
+              "help": {
+                "text": "Remove or genericise banner headers, disable debug mode in production, return uniform error pages and disable directory indexing."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "vuln",
+                  "medium",
+                  "CWE-200"
+                ],
+                "security-severity": "5.3",
+                "precision": "medium",
+                "cwe": "CWE-200",
+                "scanType": "passive"
+              }
+            },
+            {
+              "id": "ZS/template-probes",
+              "name": "template-probes",
+              "shortDescription": {
+                "text": "Administrative entry points: /admin/ is reachable"
+              },
+              "fullDescription": {
+                "text": "An administrative or login interface is reachable."
+              },
+              "help": {
+                "text": "Restrict administrative interfaces by IP and enforce strong authentication."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "vuln",
+                  "low",
+                  "CWE-200"
+                ],
+                "security-severity": "5.3",
+                "precision": "high",
+                "cwe": "CWE-200",
+                "scanType": "passive"
+              }
+            },
+            {
+              "id": "ZS/reflected-input",
+              "name": "reflected-input",
+              "shortDescription": {
+                "text": "Parameter 'q' is reflected unencoded in the response"
+              },
+              "fullDescription": {
+                "text": "Unencoded reflection in a script context is directly exploitable as cross-site scripting when an attacker controls the value."
+              },
+              "help": {
+                "text": "Encode all output for its HTML context and validate input server-side. Treat reflection as a precursor to cross-site scripting, not as harmless behaviour."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "vuln",
+                  "low",
+                  "CWE-79"
+                ],
+                "security-severity": "6.1",
+                "precision": "high",
+                "cwe": "CWE-79",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/banner",
+              "name": "banner",
+              "shortDescription": {
+                "text": "Server software and version (server)"
+              },
+              "fullDescription": {
+                "text": "The response advertises server."
+              },
+              "help": {
+                "text": "Suppress version banners at the reverse proxy or application server."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "arsenal",
+                  "low",
+                  "CWE-200"
+                ],
+                "security-severity": "3.0",
+                "precision": "high",
+                "cwe": "CWE-200",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/api-exposure",
+              "name": "api-exposure",
+              "shortDescription": {
+                "text": "Swagger/OpenAPI description is publicly reachable"
+              },
+              "fullDescription": {
+                "text": "Published schema details shorten the reconnaissance phase for an attacker."
+              },
+              "help": {
+                "text": "Restrict API documentation to authenticated internal users, disable GraphQL introspection in production and require authentication on data endpoints."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "vuln",
+                  "low",
+                  "CWE-200"
+                ],
+                "security-severity": "3.7",
+                "precision": "high",
+                "cwe": "CWE-200",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/api",
+              "name": "api",
+              "shortDescription": {
+                "text": "API endpoint: /api/v1/status"
+              },
+              "fullDescription": {
+                "text": "The endpoint returns structured data without authentication."
+              },
+              "help": {
+                "text": "Require authentication and authorisation on every data endpoint."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "arsenal",
+                  "low",
+                  "CWE-200"
+                ],
+                "security-severity": "3.0",
+                "precision": "medium",
+                "cwe": "CWE-200",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/web-cache-misconfiguration",
+              "name": "web-cache-misconfiguration",
+              "shortDescription": {
+                "text": "Response sets a cookie without Cache-Control: no-store"
+              },
+              "fullDescription": {
+                "text": "An intermediary cache may store a personalised response."
+              },
+              "help": {
+                "text": "Include every reflected header in the cache key, strip unkeyed headers at the edge and mark authenticated responses private or no-store."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "vuln",
+                  "low",
+                  "CWE-525"
+                ],
+                "security-severity": "4.3",
+                "precision": "medium",
+                "cwe": "CWE-525",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/links",
+              "name": "links",
+              "shortDescription": {
+                "text": "Sensitive developer comment (debug-comment)"
+              },
+              "fullDescription": {
+                "text": "Client-visible content carries a secret or an internal reference."
+              },
+              "help": {
+                "text": "Move secrets server-side, rotate anything exposed and strip comments from production builds."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "arsenal",
+                  "low",
+                  "CWE-798"
+                ],
+                "security-severity": "3.0",
+                "precision": "medium",
+                "cwe": "CWE-798",
+                "scanType": "active"
+              }
+            },
+            {
+              "id": "ZS/session-configuration",
+              "name": "session-configuration",
+              "shortDescription": {
+                "text": "Session cookie 'PHPSESSID' has no expiry"
+              },
+              "fullDescription": {
+                "text": "The session lives as long as the browser tab, so an unattended device keeps an authenticated session open."
+              },
+              "help": {
+                "text": "Issue a new session identifier at login, set an idle and absolute timeout, and never accept session identifiers from the query string."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "vuln",
+                  "low",
+                  "CWE-384"
+                ],
+                "security-severity": "4.3",
+                "precision": "medium",
+                "cwe": "CWE-384",
+                "scanType": "passive"
+              }
+            },
+            {
+              "id": "ZS/py-weak-hash",
+              "name": "py-weak-hash",
+              "shortDescription": {
+                "text": "Weak hash algorithm (MD5/SHA1) (app.py:28)"
+              },
+              "fullDescription": {
+                "text": "Broken collision resistance; unsuitable for passwords or signatures."
+              },
+              "help": {
+                "text": "Use SHA-256 or better, and a password KDF for credentials."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "code",
+                  "low",
+                  "CWE-327"
+                ],
+                "security-severity": "3.0",
+                "precision": "medium",
+                "cwe": "CWE-327",
+                "scanType": "source"
+              }
+            },
+            {
+              "id": "ZS/dom-xss-sinks",
+              "name": "dom-xss-sinks",
+              "shortDescription": {
+                "text": "DOM sink 'element.innerHTML assignment' found in app.js"
+              },
+              "fullDescription": {
+                "text": "If untrusted data reaches this sink, the browser executes it as HTML or script. Presence of a sink alone is not proof of exploitability."
+              },
+              "help": {
+                "text": "Prefer textContent over innerHTML, sanitise any HTML fragment with a maintained library, and avoid eval and string-based timers."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "vuln",
+                  "low",
+                  "CWE-79"
+                ],
+                "security-severity": "3.1",
+                "precision": "low",
+                "cwe": "CWE-79",
+                "scanType": "passive"
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "startTimeUtc": "2026-10-31T18:46:47.671293+00:00",
+          "endTimeUtc": "2026-10-31T18:47:12.593382+00:00",
+          "properties": {
+            "target": "http://127.0.0.1:8899/",
+            "scanId": "3f6ec7f06249",
+            "interrupted": false,
+            "requests": 3135,
+            "modulesExecuted": [
+              "infra",
+              "files",
+              "dirs",
+              "params",
+              "vuln",
+              "arsenal",
+              "code",
+              "deps"
+            ],
+            "modulesSkipped": {
+              "origin": "target is an IP address, there is no hostname to resolve",
+              "tech": "detected technologies (PHP, nginx) have no probe set"
+            }
+          }
+        }
+      ],
+      "originalUriBaseIds": {
+        "SRCROOT": {
+          "uri": "http://127.0.0.1:8899/"
+        }
+      },
+      "results": [
+        {
+          "ruleId": "ZS/sensitive-file",
+          "level": "error",
+          "message": {
+            "text": "Exposed sensitive file: /.env. GET /.env -> 200 (173 bytes, text/plain; charset=utf-8) | content signature matched: /(?m)^[A-Z][A-Z0-9_]{2,}\\s*=/ | snippet: APP_ENV=production DB_HOST=db.internal DB_USER=portal DB_PASSWORD=[REDACTED]&3 SECRET_KEY"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/.env"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "dd4ebdb523996e12"
+          },
+          "properties": {
+            "severity": "critical",
+            "confidence": "certain",
+            "verification": "observed",
+            "scanType": "active",
+            "cwe": "CWE-538",
+            "module": "files",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/files",
+          "level": "error",
+          "message": {
+            "text": "Credential file exposed: /.env. GET http://127.0.0.1:8899/.env | status=200 | len=173 | time=0.00s | body=APP_ENV=production DB_HOST=db.internal DB_USER=portal DB_PASSWORD=[REDACTED]&3 SECRET_KEY=[REDACTED] STRIPE_SECRET_KEY=[REDACTED]"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/.env"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "9b3118cd96127d3f"
+          },
+          "properties": {
+            "severity": "critical",
+            "confidence": "high",
+            "verification": "confirmed",
+            "scanType": "active",
+            "cwe": "CWE-538",
+            "module": "arsenal",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/vcs",
+          "level": "error",
+          "message": {
+            "text": "Version control metadata exposed: /.git/config. GET http://127.0.0.1:8899/.git/config | status=200 | len=94 | time=0.00s | body=[core] repositoryformatversion = 0 [remote \"origin\"] url = git@git.acme.internal:portal.git"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/.git/config"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "75c3b86cedc7c213"
+          },
+          "properties": {
+            "severity": "critical",
+            "confidence": "high",
+            "verification": "confirmed",
+            "scanType": "active",
+            "cwe": "CWE-527",
+            "module": "arsenal",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/cve-correlation",
+          "level": "error",
+          "message": {
+            "text": "Potential exposure: PHP 7.4.3 matches CVE-2024-4577. Version 7.4.3 was fingerprinted and the local CVE map lists CVE-2024-4577 for versions <8.3.8. The version banner is self-reported and has not been verified against the binary."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "09632910ab22e9b0"
+          },
+          "properties": {
+            "severity": "critical",
+            "confidence": "low",
+            "verification": "observed",
+            "scanType": "active",
+            "cwe": "CWE-1104",
+            "module": "infra",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": null
+          }
+        },
+        {
+          "ruleId": "ZS/dependency-vulnerability",
+          "level": "error",
+          "message": {
+            "text": "PyYAML 5.3 matches CVE-2020-14343. Manifest requirements.txt declares PyYAML 5.3; the bundled advisory map lists CVE-2020-14343 for versions <5.4. Confirm the deployed version before treating this as exploitable."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "requirements.txt:PyYAML"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "335b7f412bde497c"
+          },
+          "properties": {
+            "severity": "critical",
+            "confidence": "low",
+            "verification": "indicator",
+            "scanType": "source",
+            "cwe": "CWE-502",
+            "module": "deps",
+            "method": "STATIC",
+            "parameter": "",
+            "statusCode": null
+          }
+        },
+        {
+          "ruleId": "ZS/cors-policy",
+          "level": "error",
+          "message": {
+            "text": "CORS reflects arbitrary origins with credentials. Origin: https://zerospecter-canary.invalid -> Access-Control-Allow-Origin: https://zerospecter-canary.invalid; Access-Control-Allow-Credentials: true"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "434675d619608ab3"
+          },
+          "properties": {
+            "severity": "high",
+            "confidence": "certain",
+            "verification": "confirmed",
+            "scanType": "active",
+            "cwe": "CWE-942",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/sensitive-file",
+          "level": "error",
+          "message": {
+            "text": "Exposed sensitive file: /.git/config. GET /.git/config -> 200 (94 bytes, text/plain; charset=utf-8) | content signature matched: /\\[core\\]/ | snippet: [core] repositoryformatversion = 0 [remote \"origin\"] url = git@git.acme.internal:por"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/.git/config"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "e66a70df6a8e9bb6"
+          },
+          "properties": {
+            "severity": "high",
+            "confidence": "certain",
+            "verification": "observed",
+            "scanType": "active",
+            "cwe": "CWE-538",
+            "module": "files",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/sensitive-file",
+          "level": "error",
+          "message": {
+            "text": "Exposed sensitive file: /phpinfo.php. GET /phpinfo.php -> 200 (52 bytes, text/html; charset=utf-8) | content signature matched: /PHP Version/ | snippet: <html><body><h1>PHP Version 7.4.3</h1></body></html>"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/phpinfo.php"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "85cb96d14226f035"
+          },
+          "properties": {
+            "severity": "high",
+            "confidence": "certain",
+            "verification": "observed",
+            "scanType": "active",
+            "cwe": "CWE-538",
+            "module": "files",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/jwt-configuration",
+          "level": "error",
+          "message": {
+            "text": "JWT uses the 'none' algorithm. Decoded header: {\"alg\": \"none\", \"typ\": \"JWT\"}"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "0acce35f2b7cac74"
+          },
+          "properties": {
+            "severity": "high",
+            "confidence": "certain",
+            "verification": "confirmed",
+            "scanType": "passive",
+            "cwe": "CWE-347",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "JavaScript file http://127.0.0.1:8899/static/app.js",
+            "statusCode": null
+          }
+        },
+        {
+          "ruleId": "ZS/cors",
+          "level": "error",
+          "message": {
+            "text": "CORS reflects the origin: https://evil.example. GET http://127.0.0.1:8899/ | status=200 | len=485 | time=0.00s | body=<!doctype html> <html lang=\"en\"> <head><title>Acme Portal</title> <script src=\"/static/app.js\"></script> </head> <body> <h1>Acme Portal</h1> <p>Welcome to the internal portal.</p> <a href=\"/api/v1/sta"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "88882f1959b589fa"
+          },
+          "properties": {
+            "severity": "high",
+            "confidence": "high",
+            "verification": "confirmed",
+            "scanType": "active",
+            "cwe": "CWE-942",
+            "module": "arsenal",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/py-pickle",
+          "level": "error",
+          "message": {
+            "text": "Deserialisation of untrusted data (pickle) (app.py:32). return pickle.loads(blob)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app.py:32"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "7780bbe095011f3d"
+          },
+          "properties": {
+            "severity": "high",
+            "confidence": "medium",
+            "verification": "indicator",
+            "scanType": "source",
+            "cwe": "CWE-502",
+            "module": "code",
+            "method": "STATIC",
+            "parameter": "",
+            "statusCode": null
+          }
+        },
+        {
+          "ruleId": "ZS/py-hardcoded-secret",
+          "level": "error",
+          "message": {
+            "text": "Hardcoded credential or key (app.py:13). API_KEY = \"[REDACTED]\""
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app.py:13"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "f9b9dc11cca8f398"
+          },
+          "properties": {
+            "severity": "high",
+            "confidence": "medium",
+            "verification": "indicator",
+            "scanType": "source",
+            "cwe": "CWE-798",
+            "module": "code",
+            "method": "STATIC",
+            "parameter": "",
+            "statusCode": null
+          }
+        },
+        {
+          "ruleId": "ZS/xss",
+          "level": "error",
+          "message": {
+            "text": "Reflected XSS via tag-script-breakout. GET http://127.0.0.1:8899/search?q=\"><script>alert(1)</script> | status=200 | len=102 | time=0.00s | param=q | payload=\"><script>alert(1)</script> | body=<html><body><h1>Results for \"><script>alert(1)</script></h1><p>No documents matched.</p></body></html>"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/search?q=\"><script>alert(1)</script>"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "927af44e44600b7a"
+          },
+          "properties": {
+            "severity": "high",
+            "confidence": "medium",
+            "verification": "indicator",
+            "scanType": "active",
+            "cwe": "CWE-79",
+            "module": "arsenal",
+            "method": "GET",
+            "parameter": "q",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/py-os-system",
+          "level": "error",
+          "message": {
+            "text": "os.system / os.popen execution (app.py:27). os.system(\"cat \" + path)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app.py:27"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "a22f55aca9c51c34"
+          },
+          "properties": {
+            "severity": "high",
+            "confidence": "medium",
+            "verification": "indicator",
+            "scanType": "source",
+            "cwe": "CWE-78",
+            "module": "code",
+            "method": "STATIC",
+            "parameter": "",
+            "statusCode": null
+          }
+        },
+        {
+          "ruleId": "ZS/bypass",
+          "level": "error",
+          "message": {
+            "text": "Access-control bypass (trailing-slash) on /admin. GET http://127.0.0.1:8899/admin/ | status=200 | len=197 | time=0.00s | body=<html><head><title>Index of /admin/</title></head><body><h1>Index of /admin/</h1><pre><a href=\"../\">../</a> <a href=\"users.csv\">users.csv</a> <a href=\"backup.sql\">backup.sql</a></pre></body></html>"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/admin/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "04f27829564be050"
+          },
+          "properties": {
+            "severity": "high",
+            "confidence": "low",
+            "verification": "indicator",
+            "scanType": "active",
+            "cwe": "CWE-284",
+            "module": "arsenal",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/dependency-vulnerability",
+          "level": "error",
+          "message": {
+            "text": "Django 4.0.0 matches CVE-2023-46695. Manifest requirements.txt declares Django 4.0.0; the bundled advisory map lists CVE-2023-46695 for versions <4.2.7. Confirm the deployed version before treating this as exploitable."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "requirements.txt:Django"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "5b5832a35a6905c2"
+          },
+          "properties": {
+            "severity": "high",
+            "confidence": "low",
+            "verification": "indicator",
+            "scanType": "source",
+            "cwe": "CWE-770",
+            "module": "deps",
+            "method": "STATIC",
+            "parameter": "",
+            "statusCode": null
+          }
+        },
+        {
+          "ruleId": "ZS/cve-correlation",
+          "level": "error",
+          "message": {
+            "text": "Potential exposure: nginx 1.18.0 matches CVE-2021-23017. Version 1.18.0 was fingerprinted and the local CVE map lists CVE-2021-23017 for versions <1.21.0. The version banner is self-reported and has not been verified against the binary."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "f6910af2849f95af"
+          },
+          "properties": {
+            "severity": "high",
+            "confidence": "low",
+            "verification": "observed",
+            "scanType": "active",
+            "cwe": "CWE-1104",
+            "module": "infra",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": null
+          }
+        },
+        {
+          "ruleId": "ZS/dependency-vulnerability",
+          "level": "error",
+          "message": {
+            "text": "lodash 4.17.20 matches CVE-2021-23337. Manifest package.json declares lodash 4.17.20; the bundled advisory map lists CVE-2021-23337 for versions <4.17.21. Confirm the deployed version before treating this as exploitable."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "package.json:lodash"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "ce8d9562893f81e8"
+          },
+          "properties": {
+            "severity": "high",
+            "confidence": "low",
+            "verification": "indicator",
+            "scanType": "source",
+            "cwe": "CWE-78",
+            "module": "deps",
+            "method": "STATIC",
+            "parameter": "",
+            "statusCode": null
+          }
+        },
+        {
+          "ruleId": "ZS/cookie-attributes",
+          "level": "warning",
+          "message": {
+            "text": "Cookie 'PHPSESSID' is missing protective attributes. Set-Cookie PHPSESSID: missing HttpOnly attribute; SameSite=unset"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "ca6c80b15fa95b35"
+          },
+          "properties": {
+            "severity": "medium",
+            "confidence": "certain",
+            "verification": "confirmed",
+            "scanType": "passive",
+            "cwe": "CWE-1004",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "PHPSESSID",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/security-headers",
+          "level": "warning",
+          "message": {
+            "text": "Missing Content-Security-Policy header. No Content-Security-Policy header in the response."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "3f2dc7deaf5b880f"
+          },
+          "properties": {
+            "severity": "medium",
+            "confidence": "certain",
+            "verification": "confirmed",
+            "scanType": "passive",
+            "cwe": "CWE-693",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/security-headers",
+          "level": "warning",
+          "message": {
+            "text": "Missing clickjacking protection. Neither X-Frame-Options nor CSP frame-ancestors is present."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "fe9dac4ccfa3509c"
+          },
+          "properties": {
+            "severity": "medium",
+            "confidence": "certain",
+            "verification": "confirmed",
+            "scanType": "passive",
+            "cwe": "CWE-693",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/open-redirect",
+          "level": "warning",
+          "message": {
+            "text": "Open redirect via parameter 'url'. Location: //zerospecter-canary.invalid"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/redirect?url=%2F%2Fzerospecter-canary.invalid"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "dd272e7fe33b3114"
+          },
+          "properties": {
+            "severity": "medium",
+            "confidence": "certain",
+            "verification": "confirmed",
+            "scanType": "active",
+            "cwe": "CWE-601",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "url",
+            "statusCode": 302
+          }
+        },
+        {
+          "ruleId": "ZS/tls-configuration",
+          "level": "warning",
+          "message": {
+            "text": "Site is served over plain HTTP. The target URL uses the http scheme."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "29de5291ba56136f"
+          },
+          "properties": {
+            "severity": "medium",
+            "confidence": "certain",
+            "verification": "confirmed",
+            "scanType": "passive",
+            "cwe": "CWE-326",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": null
+          }
+        },
+        {
+          "ruleId": "ZS/config",
+          "level": "warning",
+          "message": {
+            "text": "Configuration exposed: /debug. GET http://127.0.0.1:8899/debug | status=200 | len=151 | time=0.00s | body=<html><body><h1>Debug</h1><pre>Traceback (most recent call last): File '/srv/app/views.py', line 88, in index KeyError: 'user_id'</pre></body></html>"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/debug"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "589578ef3815f65f"
+          },
+          "properties": {
+            "severity": "medium",
+            "confidence": "high",
+            "verification": "confirmed",
+            "scanType": "active",
+            "cwe": "CWE-16",
+            "module": "arsenal",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/config",
+          "level": "warning",
+          "message": {
+            "text": "Configuration exposed: /phpinfo.php. GET http://127.0.0.1:8899/phpinfo.php | status=200 | len=52 | time=0.00s | body=<html><body><h1>PHP Version 7.4.3</h1></body></html>"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/phpinfo.php"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "665bd8a5ef48ed3f"
+          },
+          "properties": {
+            "severity": "medium",
+            "confidence": "high",
+            "verification": "confirmed",
+            "scanType": "active",
+            "cwe": "CWE-16",
+            "module": "arsenal",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/config",
+          "level": "warning",
+          "message": {
+            "text": "Configuration exposed: /swagger.json. GET http://127.0.0.1:8899/swagger.json | status=200 | len=82 | time=0.00s | body={\"swagger\": \"2.0\", \"info\": {\"title\": \"Acme API\"}, \"paths\": {\"/api/v1/status\": {}}}"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/swagger.json"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "bf786231ca3dc92b"
+          },
+          "properties": {
+            "severity": "medium",
+            "confidence": "high",
+            "verification": "confirmed",
+            "scanType": "active",
+            "cwe": "CWE-16",
+            "module": "arsenal",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/listing",
+          "level": "warning",
+          "message": {
+            "text": "Exposed directory or surface: /admin/. GET http://127.0.0.1:8899/admin/ | status=200 | len=197 | time=0.00s | body=<html><head><title>Index of /admin/</title></head><body><h1>Index of /admin/</h1><pre><a href=\"../\">../</a> <a href=\"users.csv\">users.csv</a> <a href=\"backup.sql\">backup.sql</a></pre></body></html>"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/admin/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "a2a378d758e058c7"
+          },
+          "properties": {
+            "severity": "medium",
+            "confidence": "high",
+            "verification": "confirmed",
+            "scanType": "active",
+            "cwe": "CWE-548",
+            "module": "arsenal",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/redirect",
+          "level": "warning",
+          "message": {
+            "text": "Open redirect via absolute-https. GET http://127.0.0.1:8899/redirect?url=https://evil.example/ | status=302 | len=10 | time=0.00s | param=url | payload=https://evil.example/ | body=302: Found"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/redirect?url=https://evil.example/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "89fdc4d860a5ea2f"
+          },
+          "properties": {
+            "severity": "medium",
+            "confidence": "high",
+            "verification": "confirmed",
+            "scanType": "active",
+            "cwe": "CWE-601",
+            "module": "arsenal",
+            "method": "GET",
+            "parameter": "url",
+            "statusCode": 302
+          }
+        },
+        {
+          "ruleId": "ZS/admin",
+          "level": "warning",
+          "message": {
+            "text": "Administrative surface: /admin/. GET http://127.0.0.1:8899/admin/ | status=200 | len=197 | time=0.00s | body=<html><head><title>Index of /admin/</title></head><body><h1>Index of /admin/</h1><pre><a href=\"../\">../</a> <a href=\"users.csv\">users.csv</a> <a href=\"backup.sql\">backup.sql</a></pre></body></html>"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/admin/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "9b4a80de2650ac75"
+          },
+          "properties": {
+            "severity": "medium",
+            "confidence": "medium",
+            "verification": "indicator",
+            "scanType": "active",
+            "cwe": "CWE-284",
+            "module": "arsenal",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/py-debug-on",
+          "level": "warning",
+          "message": {
+            "text": "Debug mode enabled (app.py:14). DEBUG = True"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app.py:14"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "757a6936b816b8fd"
+          },
+          "properties": {
+            "severity": "medium",
+            "confidence": "medium",
+            "verification": "indicator",
+            "scanType": "source",
+            "cwe": "CWE-489",
+            "module": "code",
+            "method": "STATIC",
+            "parameter": "",
+            "statusCode": null
+          }
+        },
+        {
+          "ruleId": "ZS/information-disclosure",
+          "level": "warning",
+          "message": {
+            "text": "Diagnostic endpoint reachable. GET /debug returned 200 with diagnostic content."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/debug"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "5d5e8664da0cb282"
+          },
+          "properties": {
+            "severity": "medium",
+            "confidence": "medium",
+            "verification": "indicator",
+            "scanType": "passive",
+            "cwe": "CWE-200",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/dependency-vulnerability",
+          "level": "warning",
+          "message": {
+            "text": "Django 4.0.0 matches CVE-2024-27351. Manifest requirements.txt declares Django 4.0.0; the bundled advisory map lists CVE-2024-27351 for versions <4.2.11. Confirm the deployed version before treating this as exploitable."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "requirements.txt:Django"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "e9ae515e6ef804ca"
+          },
+          "properties": {
+            "severity": "medium",
+            "confidence": "low",
+            "verification": "indicator",
+            "scanType": "source",
+            "cwe": "CWE-1333",
+            "module": "deps",
+            "method": "STATIC",
+            "parameter": "",
+            "statusCode": null
+          }
+        },
+        {
+          "ruleId": "ZS/dependency-vulnerability",
+          "level": "warning",
+          "message": {
+            "text": "express 4.17.1 matches CVE-2024-29041. Manifest package.json declares express 4.17.1; the bundled advisory map lists CVE-2024-29041 for versions <4.19.2. Confirm the deployed version before treating this as exploitable."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "package.json:express"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "2ce5043d8881da20"
+          },
+          "properties": {
+            "severity": "medium",
+            "confidence": "low",
+            "verification": "indicator",
+            "scanType": "source",
+            "cwe": "CWE-601",
+            "module": "deps",
+            "method": "STATIC",
+            "parameter": "",
+            "statusCode": null
+          }
+        },
+        {
+          "ruleId": "ZS/dependency-vulnerability",
+          "level": "warning",
+          "message": {
+            "text": "requests 2.28.0 matches CVE-2023-32681. Manifest requirements.txt declares requests 2.28.0; the bundled advisory map lists CVE-2023-32681 for versions <2.31.0. Confirm the deployed version before treating this as exploitable."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "requirements.txt:requests"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "049f3c08c1d33beb"
+          },
+          "properties": {
+            "severity": "medium",
+            "confidence": "low",
+            "verification": "indicator",
+            "scanType": "source",
+            "cwe": "CWE-200",
+            "module": "deps",
+            "method": "STATIC",
+            "parameter": "",
+            "statusCode": null
+          }
+        },
+        {
+          "ruleId": "ZS/sensitive-file",
+          "level": "note",
+          "message": {
+            "text": "Exposed sensitive file: /swagger.json. GET /swagger.json -> 200 (82 bytes, application/json; charset=utf-8) | content signature matched: /\"swagger\"\\s*:/ | snippet: {\"swagger\": \"2.0\", \"info\": {\"title\": \"Acme API\"}, \"paths\": {\"/api/v1/status\": {}}}"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/swagger.json"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "fffccfcf1b1b830e"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "certain",
+            "verification": "observed",
+            "scanType": "active",
+            "cwe": "CWE-538",
+            "module": "files",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/security-headers",
+          "level": "note",
+          "message": {
+            "text": "Missing Referrer-Policy header. No Referrer-Policy header in the response."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "0e9cd11732fd313e"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "certain",
+            "verification": "confirmed",
+            "scanType": "passive",
+            "cwe": "CWE-693",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/security-headers",
+          "level": "note",
+          "message": {
+            "text": "Missing X-Content-Type-Options: nosniff. x-content-type-options: <absent>"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "ee3a0bc8a5e84cdf"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "certain",
+            "verification": "confirmed",
+            "scanType": "passive",
+            "cwe": "CWE-693",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/information-disclosure",
+          "level": "note",
+          "message": {
+            "text": "Technology version disclosed in 'server' header. server: nginx/1.18.0"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "5515c9825383fbd1"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "certain",
+            "verification": "confirmed",
+            "scanType": "passive",
+            "cwe": "CWE-200",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/information-disclosure",
+          "level": "note",
+          "message": {
+            "text": "Technology version disclosed in 'x-powered-by' header. x-powered-by: PHP/7.4.3"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "2c17a9350186e523"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "certain",
+            "verification": "confirmed",
+            "scanType": "passive",
+            "cwe": "CWE-200",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/template-probes",
+          "level": "note",
+          "message": {
+            "text": "Administrative entry points: /admin/ is reachable. 200, 197 bytes, signature matched: <html><head><title>Index of /admin/</title></head><body><h1>Index of /admin/</h1><pre><a href="
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/admin/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "a0b466f5fcdbb665"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "high",
+            "verification": "confirmed",
+            "scanType": "passive",
+            "cwe": "CWE-200",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/reflected-input",
+          "level": "note",
+          "message": {
+            "text": "Parameter 'q' is reflected unencoded in the response. Canary 'zs177a3736' appeared in the HTML body; 6/6 markup payload(s) were echoed verbatim."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/search?q=zs177a3736"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "9004acf6273317a1"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "high",
+            "verification": "confirmed",
+            "scanType": "active",
+            "cwe": "CWE-79",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "q",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/banner",
+          "level": "note",
+          "message": {
+            "text": "Server software and version (server). GET http://127.0.0.1:8899/ | status=200 | len=485 | time=0.01s | body=<!doctype html> <html lang=\"en\"> <head><title>Acme Portal</title> <script src=\"/static/app.js\"></script> </head> <body> <h1>Acme Portal</h1> <p>Welcome to the internal portal.</p> <a href=\"/api/v1/sta"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "7eef38462d60475f"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "high",
+            "verification": "confirmed",
+            "scanType": "active",
+            "cwe": "CWE-200",
+            "module": "arsenal",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/api-exposure",
+          "level": "note",
+          "message": {
+            "text": "Swagger/OpenAPI description is publicly reachable. GET /swagger.json returned 200 with documentation content (82 bytes)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/swagger.json"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "d9202a5f38ead9af"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "high",
+            "verification": "confirmed",
+            "scanType": "active",
+            "cwe": "CWE-200",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/api",
+          "level": "note",
+          "message": {
+            "text": "API endpoint: /api/v1/status. GET http://127.0.0.1:8899/api/v1/status | status=200 | len=53 | time=0.00s | body={\"status\": \"ok\", \"version\": \"1.4.2\", \"uptime\": 91234}"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/api/v1/status"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "d0617c603317455e"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "medium",
+            "verification": "indicator",
+            "scanType": "active",
+            "cwe": "CWE-200",
+            "module": "arsenal",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/api",
+          "level": "note",
+          "message": {
+            "text": "API endpoint: /swagger.json. GET http://127.0.0.1:8899/swagger.json | status=200 | len=82 | time=0.00s | body={\"swagger\": \"2.0\", \"info\": {\"title\": \"Acme API\"}, \"paths\": {\"/api/v1/status\": {}}}"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/swagger.json"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "0ef0a5a73add1a2c"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "medium",
+            "verification": "indicator",
+            "scanType": "active",
+            "cwe": "CWE-200",
+            "module": "arsenal",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/web-cache-misconfiguration",
+          "level": "note",
+          "message": {
+            "text": "Response sets a cookie without Cache-Control: no-store. Set-Cookie present; Cache-Control: <absent>"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "319984b0ca4e3a01"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "medium",
+            "verification": "indicator",
+            "scanType": "active",
+            "cwe": "CWE-525",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/links",
+          "level": "note",
+          "message": {
+            "text": "Sensitive developer comment (debug-comment). GET http://127.0.0.1:8899/ | status=200 | len=485 | time=0.00s | body=<!doctype html> <html lang=\"en\"> <head><title>Acme Portal</title> <script src=\"/static/app.js\"></script> </head> <body> <h1>Acme Portal</h1> <p>Welcome to the internal portal.</p> <a href=\"/api/v1/sta"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "974983c3cecfbfeb"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "medium",
+            "verification": "indicator",
+            "scanType": "active",
+            "cwe": "CWE-798",
+            "module": "arsenal",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/information-disclosure",
+          "level": "note",
+          "message": {
+            "text": "Sensitive information in an HTML comment. TODO: remove the staging database password before go-live"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "03a5b5c97562eecd"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "medium",
+            "verification": "indicator",
+            "scanType": "passive",
+            "cwe": "CWE-200",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/session-configuration",
+          "level": "note",
+          "message": {
+            "text": "Session cookie 'PHPSESSID' has no expiry. Set-Cookie PHPSESSID: no Max-Age or Expires attribute."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "b49237065c24bb08"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "medium",
+            "verification": "indicator",
+            "scanType": "passive",
+            "cwe": "CWE-384",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "PHPSESSID",
+            "statusCode": 200
+          }
+        },
+        {
+          "ruleId": "ZS/py-weak-hash",
+          "level": "note",
+          "message": {
+            "text": "Weak hash algorithm (MD5/SHA1) (app.py:28). return hashlib.md5(path.encode()).hexdigest()"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app.py:28"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "bae9b647ae5536c3"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "medium",
+            "verification": "indicator",
+            "scanType": "source",
+            "cwe": "CWE-327",
+            "module": "code",
+            "method": "STATIC",
+            "parameter": "",
+            "statusCode": null
+          }
+        },
+        {
+          "ruleId": "ZS/dom-xss-sinks",
+          "level": "note",
+          "message": {
+            "text": "DOM sink 'element.innerHTML assignment' found in app.js. Pattern '\\\\.innerHTML\\\\s*=' matched; attacker-controlled sources in the same file: location.hash"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/static/app.js"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "f85c7de4784ed1ee"
+          },
+          "properties": {
+            "severity": "low",
+            "confidence": "low",
+            "verification": "indicator",
+            "scanType": "passive",
+            "cwe": "CWE-79",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": null
+          }
+        },
+        {
+          "ruleId": "ZS/security-headers",
+          "level": "note",
+          "message": {
+            "text": "Missing Permissions-Policy header. No Permissions-Policy (or Feature-Policy) header in the response."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "http://127.0.0.1:8899/"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "zerospecterFindingId": "43db5c5eb4d15e68"
+          },
+          "properties": {
+            "severity": "info",
+            "confidence": "certain",
+            "verification": "confirmed",
+            "scanType": "passive",
+            "cwe": "CWE-693",
+            "module": "vuln",
+            "method": "GET",
+            "parameter": "",
+            "statusCode": 200
+          }
+        }
+      ],
+      "properties": {
+        "severityCounts": {
+          "critical": 5,
+          "high": 13,
+          "medium": 16,
+          "low": 17,
+          "info": 1
+        }
+      }
+    }
+  ]
+}

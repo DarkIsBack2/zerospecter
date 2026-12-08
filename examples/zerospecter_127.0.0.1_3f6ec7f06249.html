@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZeroSpecter report - http://127.0.0.1:8899/</title>
+<style>
+  :root {
+    --purple: #ff2d55;
+    --cyan: #ff6b81;
+    --ink: #0d0b1a;
+    --panel: #151228;
+    --panel-2: #1d1935;
+    --line: #2c2750;
+    --text: #e8e6f5;
+    --muted: #9a95b8;
+    --critical: #e01b5d;
+    --high: #ff5c39;
+    --medium: #f5a524;
+    --low: #3fb6d3;
+    --info: #8b93a7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: radial-gradient(1200px 600px at 10% -10%, #241a4d 0%, var(--ink) 55%);
+    color: var(--text); font-family: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+    font-size: 15px; line-height: 1.55;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 24px 80px; }
+  header.hero {
+    border: 1px solid var(--line); border-radius: 18px; padding: 26px 28px;
+    background: linear-gradient(135deg, rgba(123,47,247,.22), rgba(0,212,255,.10) 70%);
+    margin-bottom: 26px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .brand h1 {
+    margin: 0; font-size: 30px; letter-spacing: .5px;
+    background: linear-gradient(90deg, var(--purple), var(--cyan));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .brand span { color: var(--muted); font-size: 13px; letter-spacing: 2px; text-transform: uppercase; }
+  .target { font-size: 19px; margin: 14px 0 6px; word-break: break-all; }
+  .meta { color: var(--muted); font-size: 13px; display: flex; gap: 22px; flex-wrap: wrap; }
+  .meta b { color: var(--text); font-weight: 600; }
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px;
+    letter-spacing: 1px; text-transform: uppercase; border: 1px solid var(--line);
+  }
+  .badge.ok { color: #4ade80; border-color: #245c3c; background: rgba(74,222,128,.08); }
+  .badge.warn { color: #f5a524; border-color: #6b4a10; background: rgba(245,165,36,.08); }
+  section { margin: 34px 0; }
+  h2 { font-size: 18px; letter-spacing: .4px; margin: 0 0 14px; display: flex; align-items: center; gap: 10px; }
+  h2::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: linear-gradient(135deg, var(--purple), var(--cyan)); }
+  .grid { display: grid; gap: 18px; }
+  .grid.two { grid-template-columns: 1.1fr .9fr; }
+  .grid.cards { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .stat { font-size: 26px; font-weight: 700; }
+  .stat-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .8px; }
+  .sev { font-weight: 700; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+  .sev.critical { color: var(--critical); } .sev.high { color: var(--high); }
+  .sev.medium { color: var(--medium); } .sev.low { color: var(--low); } .sev.info { color: var(--info); }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  input[type=search] {
+    flex: 1 1 260px; min-width: 200px; padding: 10px 14px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 14px;
+  }
+  input[type=search]:focus { outline: 1px solid var(--cyan); }
+  .chip {
+    cursor: pointer; user-select: none; padding: 7px 13px; border-radius: 999px; font-size: 12px;
+    border: 1px solid var(--line); color: var(--muted); background: var(--panel); letter-spacing: .6px;
+  }
+  .chip.on { color: var(--ink); background: linear-gradient(135deg, var(--purple), var(--cyan)); border-color: transparent; font-weight: 700; }
+  .finding { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; }
+  .finding[data-severity=critical] { border-left-color: var(--critical); }
+  .finding[data-severity=high] { border-left-color: var(--high); }
+  .finding[data-severity=medium] { border-left-color: var(--medium); }
+  .finding[data-severity=low] { border-left-color: var(--low); }
+  .finding[data-severity=info] { border-left-color: var(--info); }
+  .finding h3 { margin: 0 0 6px; font-size: 15.5px; font-weight: 600; }
+  .finding .row { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 12.5px; margin-bottom: 10px; }
+  .finding dl { margin: 0; display: grid; grid-template-columns: 110px 1fr; gap: 4px 14px; font-size: 13px; }
+  .finding dt { color: var(--muted); }
+  .finding dd { margin: 0; word-break: break-word; }
+  code, .mono { font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace; font-size: 12.5px; }
+  .evidence { background: #0b0918; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: #c9c4e6; word-break: break-word; }
+  .muted { color: var(--muted); }
+  .empty { color: var(--muted); font-style: italic; padding: 10px 0; }
+  footer { margin-top: 50px; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 18px; }
+  .arch { width: 100%; height: auto; }
+  @media (max-width: 860px) { .grid.two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="brand">
+      <h1>ZeroSpecter</h1>
+      <span>Security Assessment Report</span>
+<span class="badge ok">completed</span><span class="badge">lab mode</span>    </div>
+    <div class="target mono">http://127.0.0.1:8899/</div>
+    <div class="meta">
+      <span>Scan ID <b>3f6ec7f06249</b></span>
+      <span>Started <b>2026-10-31 18:46:47 UTC</b></span>
+      <span>Duration <b>24.9s</b></span>
+      <span>Requests <b>3135</b></span>
+      <span>Findings <b>52</b></span>
+      <span>Generated <b>2026-10-31 18:47:12 UTC</b></span>
+    </div>
+  </header>
+
+  <section>
+    <div class="grid two">
+      <div class="card">
+        <h2 style="margin-top:0">Severity distribution</h2>
+        <div style="display:flex; gap:26px; align-items:center; flex-wrap:wrap">
+          <svg width="170" height="170" viewBox="0 0 170 170" role="img" aria-label="Severity distribution">
+            <circle cx="85" cy="85" r="68" fill="none" stroke="#241f45" stroke-width="18"/>
+            <circle cx="85" cy="85" r="68" fill="none" stroke="#e01b5d" stroke-width="18"
+                    stroke-dasharray="41.08 386.17" stroke-dashoffset="-0.00"
+                    transform="rotate(-90 85 85)" stroke-linecap="butt"/>
+            <circle cx="85" cy="85" r="68" fill="none" stroke="#ff5c39" stroke-width="18"
+                    stroke-dasharray="106.81 320.44" stroke-dashoffset="-41.08"
+                    transform="rotate(-90 85 85)" stroke-linecap="butt"/>
+            <circle cx="85" cy="85" r="68" fill="none" stroke="#f5a524" stroke-width="18"
+                    stroke-dasharray="131.46 295.79" stroke-dashoffset="-147.90"
+                    transform="rotate(-90 85 85)" stroke-linecap="butt"/>
+            <circle cx="85" cy="85" r="68" fill="none" stroke="#3fb6d3" stroke-width="18"
+                    stroke-dasharray="139.68 287.58" stroke-dashoffset="-279.36"
+                    transform="rotate(-90 85 85)" stroke-linecap="butt"/>
+            <circle cx="85" cy="85" r="68" fill="none" stroke="#8b93a7" stroke-width="18"
+                    stroke-dasharray="8.22 419.04" stroke-dashoffset="-419.04"
+                    transform="rotate(-90 85 85)" stroke-linecap="butt"/>
+            <text x="85" y="80" text-anchor="middle" fill="#e8e6f5" font-size="26" font-weight="700">52</text>
+            <text x="85" y="102" text-anchor="middle" fill="#9a95b8" font-size="11" letter-spacing="1">FINDINGS</text>
+          </svg>
+          <table style="max-width:280px">
+            <tbody>
+              <tr><td class="sev critical">critical</td><td style="text-align:right">5</td></tr>
+              <tr><td class="sev high">high</td><td style="text-align:right">13</td></tr>
+              <tr><td class="sev medium">medium</td><td style="text-align:right">16</td></tr>
+              <tr><td class="sev low">low</td><td style="text-align:right">17</td></tr>
+              <tr><td class="sev info">info</td><td style="text-align:right">1</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="grid cards">
+        <div class="card"><div class="stat">3135</div><div class="stat-label">Requests</div></div>
+        <div class="card"><div class="stat">151</div><div class="stat-label">Observations</div></div>
+        <div class="card"><div class="stat">68</div><div class="stat-label">Errors</div></div>
+        <div class="card"><div class="stat">0</div><div class="stat-label">Timeouts</div></div>
+        <div class="card"><div class="stat">1</div><div class="stat-label">Retries</div></div>
+        <div class="card"><div class="stat">0</div><div class="stat-label">Rate limited</div></div>
+        <div class="card"><div class="stat">8</div><div class="stat-label">Modules run</div></div>
+        <div class="card"><div class="stat">2</div><div class="stat-label">Modules skipped</div></div>
+        <div class="card"><div class="stat">23</div><div class="stat-label">CWE classes</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Architecture</h2>
+    <div class="card">
+      <svg class="arch" viewBox="0 0 960 300" role="img" aria-label="ZeroSpecter architecture">
+        <defs>
+          <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#7b2ff7"/><stop offset="100%" stop-color="#00d4ff"/>
+          </linearGradient>
+        </defs>
+        <g font-family="Segoe UI, sans-serif" font-size="12" fill="#e8e6f5">
+          <rect x="10" y="120" width="130" height="56" rx="10" fill="#1d1935" stroke="#2c2750"/>
+          <text x="75" y="145" text-anchor="middle">Target</text>
+          <text x="75" y="162" text-anchor="middle" fill="#9a95b8" font-size="10">scope checked</text>
+
+          <rect x="170" y="120" width="140" height="56" rx="10" fill="#1d1935" stroke="url(#accent)"/>
+          <text x="240" y="145" text-anchor="middle">Engine + HTTP</text>
+          <text x="240" y="162" text-anchor="middle" fill="#9a95b8" font-size="10">rate limit / retries</text>
+
+          <rect x="345" y="26" width="180" height="46" rx="9" fill="#1d1935" stroke="#2c2750"/>
+          <text x="435" y="46" text-anchor="middle">Infrastructure Reconnaissance</text>
+          <text x="435" y="61" text-anchor="middle" fill="#9a95b8" font-size="10">completed &middot; 2 findings</text>
+          <line x1="310" y1="148" x2="345" y2="49" stroke="#4b3f86" stroke-width="1.5"/>
+          <rect x="345" y="88" width="180" height="46" rx="9" fill="#1d1935" stroke="#2c2750"/>
+          <text x="435" y="108" text-anchor="middle">Origin IP Discovery</text>
+          <text x="435" y="123" text-anchor="middle" fill="#9a95b8" font-size="10">completed &middot; 0 findings</text>
+          <line x1="310" y1="148" x2="345" y2="111" stroke="#4b3f86" stroke-width="1.5"/>
+          <rect x="345" y="150" width="180" height="46" rx="9" fill="#1d1935" stroke="#2c2750"/>
+          <text x="435" y="170" text-anchor="middle">Sensitive File Discovery</text>
+          <text x="435" y="185" text-anchor="middle" fill="#9a95b8" font-size="10">completed &middot; 4 findings</text>
+          <line x1="310" y1="148" x2="345" y2="173" stroke="#4b3f86" stroke-width="1.5"/>
+          <rect x="345" y="212" width="180" height="46" rx="9" fill="#1d1935" stroke="#2c2750"/>
+          <text x="435" y="232" text-anchor="middle">Directory and Content Discovery</text>
+          <text x="435" y="247" text-anchor="middle" fill="#9a95b8" font-size="10">completed &middot; 0 findings</text>
+          <line x1="310" y1="148" x2="345" y2="235" stroke="#4b3f86" stroke-width="1.5"/>
+          <rect x="345" y="274" width="180" height="46" rx="9" fill="#1d1935" stroke="#2c2750"/>
+          <text x="435" y="294" text-anchor="middle">Hidden Parameter Discovery</text>
+          <text x="435" y="309" text-anchor="middle" fill="#9a95b8" font-size="10">completed &middot; 0 findings</text>
+          <line x1="310" y1="148" x2="345" y2="297" stroke="#4b3f86" stroke-width="1.5"/>
+          <rect x="345" y="336" width="180" height="46" rx="9" fill="#1d1935" stroke="#2c2750"/>
+          <text x="435" y="356" text-anchor="middle">Technology-Specific Probes</text>
+          <text x="435" y="371" text-anchor="middle" fill="#9a95b8" font-size="10">completed &middot; 0 findings</text>
+          <line x1="310" y1="148" x2="345" y2="359" stroke="#4b3f86" stroke-width="1.5"/>
+          <rect x="345" y="398" width="180" height="46" rx="9" fill="#1d1935" stroke="#2c2750"/>
+          <text x="435" y="418" text-anchor="middle">Web Security Assessment</text>
+          <text x="435" y="433" text-anchor="middle" fill="#9a95b8" font-size="10">completed &middot; 20 findings</text>
+          <line x1="310" y1="148" x2="345" y2="421" stroke="#4b3f86" stroke-width="1.5"/>
+          <rect x="345" y="460" width="180" height="46" rx="9" fill="#1d1935" stroke="#2c2750"/>
+          <text x="435" y="480" text-anchor="middle">Probe Arsenal</text>
+          <text x="435" y="495" text-anchor="middle" fill="#9a95b8" font-size="10">completed &middot; 15 findings</text>
+          <line x1="310" y1="148" x2="345" y2="483" stroke="#4b3f86" stroke-width="1.5"/>
+          <rect x="345" y="522" width="180" height="46" rx="9" fill="#1d1935" stroke="#2c2750"/>
+          <text x="435" y="542" text-anchor="middle">Source Code Analysis</text>
+          <text x="435" y="557" text-anchor="middle" fill="#9a95b8" font-size="10">completed &middot; 5 findings</text>
+          <line x1="310" y1="148" x2="345" y2="545" stroke="#4b3f86" stroke-width="1.5"/>
+          <rect x="345" y="584" width="180" height="46" rx="9" fill="#1d1935" stroke="#2c2750"/>
+          <text x="435" y="604" text-anchor="middle">Dependency Analysis</text>
+          <text x="435" y="619" text-anchor="middle" fill="#9a95b8" font-size="10">completed &middot; 6 findings</text>
+          <line x1="310" y1="148" x2="345" y2="607" stroke="#4b3f86" stroke-width="1.5"/>
+
+          <rect x="560" y="120" width="150" height="56" rx="10" fill="#1d1935" stroke="#2c2750"/>
+          <text x="635" y="145" text-anchor="middle">Checks (33)</text>
+          <text x="635" y="162" text-anchor="middle" fill="#9a95b8" font-size="10">plugin registry</text>
+
+          <rect x="745" y="120" width="200" height="56" rx="10" fill="#1d1935" stroke="url(#accent)"/>
+          <text x="845" y="145" text-anchor="middle">Reports</text>
+          <text x="845" y="162" text-anchor="middle" fill="#9a95b8" font-size="10">JSON &middot; HTML &middot; CSV &middot; SARIF</text>
+
+          <line x1="140" y1="148" x2="170" y2="148" stroke="#4b3f86" stroke-width="1.5"/>
+          <line x1="525" y1="148" x2="560" y2="148" stroke="#4b3f86" stroke-width="1.5"/>
+          <line x1="710" y1="148" x2="745" y2="148" stroke="#4b3f86" stroke-width="1.5"/>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <section>
+    <h2>Module coverage</h2>
+    <div class="card">
+      <table>
+        <thead><tr><th>Module</th><th>ID</th><th>Type</th><th>Status</th><th>Findings</th><th>Requests</th><th>Reason</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Infrastructure Reconnaissance</td>
+            <td class="mono muted">ZS-MOD-INFRA</td>
+            <td class="muted">active</td>
+            <td class="sev low">completed</td>
+            <td>2</td>
+            <td>1</td>
+            <td class="muted"></td>
+          </tr>
+          <tr>
+            <td>Origin IP Discovery</td>
+            <td class="mono muted">ZS-MOD-ORIGIN</td>
+            <td class="muted">active</td>
+            <td class="sev medium">skipped</td>
+            <td>0</td>
+            <td>0</td>
+            <td class="muted">target is an IP address, there is no hostname to resolve</td>
+          </tr>
+          <tr>
+            <td>Sensitive File Discovery</td>
+            <td class="mono muted">ZS-MOD-FILES</td>
+            <td class="muted">passive</td>
+            <td class="sev low">completed</td>
+            <td>4</td>
+            <td>194</td>
+            <td class="muted"></td>
+          </tr>
+          <tr>
+            <td>Directory and Content Discovery</td>
+            <td class="mono muted">ZS-MOD-DIRS</td>
+            <td class="muted">active</td>
+            <td class="sev low">completed</td>
+            <td>0</td>
+            <td>105</td>
+            <td class="muted"></td>
+          </tr>
+          <tr>
+            <td>Hidden Parameter Discovery</td>
+            <td class="mono muted">ZS-MOD-PARAMS</td>
+            <td class="muted">active</td>
+            <td class="sev low">completed</td>
+            <td>0</td>
+            <td>179</td>
+            <td class="muted"></td>
+          </tr>
+          <tr>
+            <td>Technology-Specific Probes</td>
+            <td class="mono muted">ZS-MOD-TECH</td>
+            <td class="muted">passive</td>
+            <td class="sev medium">skipped</td>
+            <td>0</td>
+            <td>0</td>
+            <td class="muted">detected technologies (PHP, nginx) have no probe set</td>
+          </tr>
+          <tr>
+            <td>Web Security Assessment</td>
+            <td class="mono muted">ZS-MOD-WEB</td>
+            <td class="muted">active</td>
+            <td class="sev low">completed</td>
+            <td>20</td>
+            <td>1087</td>
+            <td class="muted"></td>
+          </tr>
+          <tr>
+            <td>Probe Arsenal</td>
+            <td class="mono muted">ZS-MOD-ARSENAL</td>
+            <td class="muted">active</td>
+            <td class="sev low">completed</td>
+            <td>15</td>
+            <td>1566</td>
+            <td class="muted"></td>
+          </tr>
+          <tr>
+            <td>Source Code Analysis</td>
+            <td class="mono muted">ZS-MOD-SAST</td>
+            <td class="muted">source</td>
+            <td class="sev low">completed</td>
+            <td>5</td>
+            <td>0</td>
+            <td class="muted"></td>
+          </tr>
+          <tr>
+            <td>Dependency Analysis</td>
+            <td class="mono muted">ZS-MOD-SCA</td>
+            <td class="muted">source</td>
+            <td class="sev low">completed</td>
+            <td>6</td>
+            <td>0</td>
+            <td class="muted"></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="muted" style="margin-top:10px">
+        A module listed as skipped did not run, and its reason is shown. This scan is not
+        complete coverage of every category unless every module reports completed.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Findings</h2>
+    <div class="controls">
+      <input type="search" id="search" placeholder="Search findings, endpoints, checks...">
+      <span class="chip on" data-sev="critical">critical 5</span>
+      <span class="chip on" data-sev="high">high 13</span>
+      <span class="chip on" data-sev="medium">medium 16</span>
+      <span class="chip on" data-sev="low">low 17</span>
+      <span class="chip on" data-sev="info">info 1</span>
+      <span class="chip" id="toggle-all">expand all</span>
+    </div>
+    <div id="finding-list">
+      <article class="finding" data-severity="critical"
+               data-text="exposed sensitive file: /.env http://127.0.0.1:8899/.env sensitive-file none get /.env -&gt; 200 (173 bytes, text/plain; charset=utf-8) | content signature matched: /(?m)^[a-z][a-z0-9_]{2,}\s*=/ | snippet: app_env=production db_host=db.internal db_user=portal db_password=[redacted]&amp;3 secret_key">
+        <h3>Exposed sensitive file: /.env</h3>
+        <div class="row">
+          <span class="sev critical">critical</span>
+          <span>confidence: certain</span>
+          <span>verification: observed</span>
+          <span>check: sensitive-file</span>
+<span class="mono">CWE-538</span>          <span>module: files</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/.env</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET /.env -&gt; 200 (173 bytes, text/plain; charset=utf-8) | content signature matched: /(?m)^[A-Z][A-Z0-9_]{2,}\s*=/ | snippet: APP_ENV=production DB_HOST=db.internal DB_USER=portal DB_PASSWORD=[REDACTED]&amp;3 SECRET_KEY</span></dd>
+            <dt>Impact</dt><dd>Environment file typically holding database passwords, API keys and signing secrets.</dd>
+            <dt>Remediation</dt><dd>Rotate any exposed credential immediately and remove the file from the deployment.</dd>
+            <dt>Finding ID</dt><dd class="mono">dd4ebdb523996e12</dd>
+            <dt>Scan type</dt><dd>active</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-project-top-ten/2017/A6_2017-Security_Misconfiguration" style="color:#7fd4ff">https://owasp.org/www-project-top-ten/2017/A6_2017-Security_Misconfiguration</a><br><a href="https://cwe.mitre.org/data/definitions/538.html" style="color:#7fd4ff">https://cwe.mitre.org/data/definitions/538.html</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="critical"
+               data-text="credential file exposed: /.env http://127.0.0.1:8899/.env files none get http://127.0.0.1:8899/.env | status=200 | len=173 | time=0.00s | body=app_env=production db_host=db.internal db_user=portal db_password=[redacted]&amp;3 secret_key=[redacted] stripe_secret_key=[redacted]">
+        <h3>Credential file exposed: /.env</h3>
+        <div class="row">
+          <span class="sev critical">critical</span>
+          <span>confidence: high</span>
+          <span>verification: confirmed</span>
+          <span>check: files</span>
+<span class="mono">CWE-538</span>          <span>module: arsenal</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/.env</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET http://127.0.0.1:8899/.env | status=200 | len=173 | time=0.00s | body=APP_ENV=production DB_HOST=db.internal DB_USER=portal DB_PASSWORD=[REDACTED]&amp;3 SECRET_KEY=[REDACTED] STRIPE_SECRET_KEY=[REDACTED]</span></dd>
+            <dt>Impact</dt><dd>Environment file with live credentials</dd>
+            <dt>Remediation</dt><dd>Remove the file from the web root or block it at the edge.</dd>
+            <dt>Finding ID</dt><dd class="mono">9b3118cd96127d3f</dd>
+            <dt>Scan type</dt><dd>active</dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="critical"
+               data-text="version control metadata exposed: /.git/config http://127.0.0.1:8899/.git/config vcs none get http://127.0.0.1:8899/.git/config | status=200 | len=94 | time=0.00s | body=[core] repositoryformatversion = 0 [remote &#34;origin&#34;] url = git@git.acme.internal:portal.git">
+        <h3>Version control metadata exposed: /.git/config</h3>
+        <div class="row">
+          <span class="sev critical">critical</span>
+          <span>confidence: high</span>
+          <span>verification: confirmed</span>
+          <span>check: vcs</span>
+<span class="mono">CWE-527</span>          <span>module: arsenal</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/.git/config</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET http://127.0.0.1:8899/.git/config | status=200 | len=94 | time=0.00s | body=[core] repositoryformatversion = 0 [remote &#34;origin&#34;] url = git@git.acme.internal:portal.git</span></dd>
+            <dt>Impact</dt><dd>Exposed Git repository configuration</dd>
+            <dt>Remediation</dt><dd>Remove the file from the web root or block it at the edge.</dd>
+            <dt>Finding ID</dt><dd class="mono">75c3b86cedc7c213</dd>
+            <dt>Scan type</dt><dd>active</dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="critical"
+               data-text="potential exposure: php 7.4.3 matches cve-2024-4577 http://127.0.0.1:8899/ cve-correlation none version 7.4.3 was fingerprinted and the local cve map lists cve-2024-4577 for versions &lt;8.3.8. the version banner is self-reported and has not been verified against the binary.">
+        <h3>Potential exposure: PHP 7.4.3 matches CVE-2024-4577</h3>
+        <div class="row">
+          <span class="sev critical">critical</span>
+          <span>confidence: low</span>
+          <span>verification: observed</span>
+          <span>check: cve-correlation</span>
+<span class="mono">CWE-1104</span>          <span>module: infra</span>
+          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">Version 7.4.3 was fingerprinted and the local CVE map lists CVE-2024-4577 for versions &lt;8.3.8. The version banner is self-reported and has not been verified against the binary.</span></dd>
+            <dt>Impact</dt><dd>CGI argument injection on Windows leading to code execution.</dd>
+            <dt>Remediation</dt><dd>Confirm the exact installed version, review the advisory and upgrade. This is a version-based correlation, not a confirmed vulnerability.</dd>
+            <dt>Finding ID</dt><dd class="mono">09632910ab22e9b0</dd>
+            <dt>Scan type</dt><dd>active</dd>
+            <dt>References</dt>
+            <dd><a href="https://nvd.nist.gov/vuln/detail/CVE-2024-4577" style="color:#7fd4ff">https://nvd.nist.gov/vuln/detail/CVE-2024-4577</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="critical"
+               data-text="pyyaml 5.3 matches cve-2020-14343 requirements.txt:pyyaml dependency-vulnerability none manifest requirements.txt declares pyyaml 5.3; the bundled advisory map lists cve-2020-14343 for versions &lt;5.4. confirm the deployed version before treating this as exploitable.">
+        <h3>PyYAML 5.3 matches CVE-2020-14343</h3>
+        <div class="row">
+          <span class="sev critical">critical</span>
+          <span>confidence: low</span>
+          <span>verification: indicator</span>
+          <span>check: dependency-vulnerability</span>
+<span class="mono">CWE-502</span>          <span>module: deps</span>
+          <span class="mono">STATIC requirements.txt:PyYAML</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">Manifest requirements.txt declares PyYAML 5.3; the bundled advisory map lists CVE-2020-14343 for versions &lt;5.4. Confirm the deployed version before treating this as exploitable.</span></dd>
+            <dt>Impact</dt><dd>Full loader allows arbitrary code execution through crafted YAML.</dd>
+            <dt>Remediation</dt><dd>Upgrade PyYAML past &lt;5.4 and verify the change against the vendor advisory.</dd>
+            <dt>Finding ID</dt><dd class="mono">335b7f412bde497c</dd>
+            <dt>Scan type</dt><dd>source</dd>
+            <dt>References</dt>
+            <dd><a href="https://nvd.nist.gov/vuln/detail/CVE-2020-14343" style="color:#7fd4ff">https://nvd.nist.gov/vuln/detail/CVE-2020-14343</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="high"
+               data-text="cors reflects arbitrary origins with credentials http://127.0.0.1:8899/ cors-policy none origin: https://zerospecter-canary.invalid -&gt; access-control-allow-origin: https://zerospecter-canary.invalid; access-control-allow-credentials: true">
+        <h3>CORS reflects arbitrary origins with credentials</h3>
+        <div class="row">
+          <span class="sev high">high</span>
+          <span>confidence: certain</span>
+          <span>verification: confirmed</span>
+          <span>check: cors-policy</span>
+<span class="mono">CWE-942</span><span>CVSS 5.3</span>          <span>module: vuln</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">Origin: https://zerospecter-canary.invalid -&gt; Access-Control-Allow-Origin: https://zerospecter-canary.invalid; Access-Control-Allow-Credentials: true</span></dd>
+            <dt>Impact</dt><dd>Any website can read authenticated responses from this endpoint on behalf of a logged-in victim.</dd>
+            <dt>Remediation</dt><dd>Return Access-Control-Allow-Origin only for an explicit allow-list of trusted origins, and never combine a wildcard with credentials.</dd>
+            <dt>Finding ID</dt><dd class="mono">434675d619608ab3</dd>
+            <dt>Scan type</dt><dd>active</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-community/attacks/CORS_OriginHeaderScrutiny" style="color:#7fd4ff">https://owasp.org/www-community/attacks/CORS_OriginHeaderScrutiny</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="high"
+               data-text="exposed sensitive file: /.git/config http://127.0.0.1:8899/.git/config sensitive-file none get /.git/config -&gt; 200 (94 bytes, text/plain; charset=utf-8) | content signature matched: /\[core\]/ | snippet: [core] repositoryformatversion = 0 [remote &#34;origin&#34;] url = git@git.acme.internal:por">
+        <h3>Exposed sensitive file: /.git/config</h3>
+        <div class="row">
+          <span class="sev high">high</span>
+          <span>confidence: certain</span>
+          <span>verification: observed</span>
+          <span>check: sensitive-file</span>
+<span class="mono">CWE-538</span>          <span>module: files</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/.git/config</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET /.git/config -&gt; 200 (94 bytes, text/plain; charset=utf-8) | content signature matched: /\[core\]/ | snippet: [core] repositoryformatversion = 0 [remote &#34;origin&#34;] url = git@git.acme.internal:por</span></dd>
+            <dt>Impact</dt><dd>Git configuration revealing remote repository URLs and local paths.</dd>
+            <dt>Remediation</dt><dd>Block access to version-control metadata at the web server and deploy without the .git directory.</dd>
+            <dt>Finding ID</dt><dd class="mono">e66a70df6a8e9bb6</dd>
+            <dt>Scan type</dt><dd>active</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-project-top-ten/2017/A6_2017-Security_Misconfiguration" style="color:#7fd4ff">https://owasp.org/www-project-top-ten/2017/A6_2017-Security_Misconfiguration</a><br><a href="https://cwe.mitre.org/data/definitions/538.html" style="color:#7fd4ff">https://cwe.mitre.org/data/definitions/538.html</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="high"
+               data-text="exposed sensitive file: /phpinfo.php http://127.0.0.1:8899/phpinfo.php sensitive-file none get /phpinfo.php -&gt; 200 (52 bytes, text/html; charset=utf-8) | content signature matched: /php version/ | snippet: &lt;html&gt;&lt;body&gt;&lt;h1&gt;php version 7.4.3&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;">
+        <h3>Exposed sensitive file: /phpinfo.php</h3>
+        <div class="row">
+          <span class="sev high">high</span>
+          <span>confidence: certain</span>
+          <span>verification: observed</span>
+          <span>check: sensitive-file</span>
+<span class="mono">CWE-538</span>          <span>module: files</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/phpinfo.php</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET /phpinfo.php -&gt; 200 (52 bytes, text/html; charset=utf-8) | content signature matched: /PHP Version/ | snippet: &lt;html&gt;&lt;body&gt;&lt;h1&gt;PHP Version 7.4.3&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;</span></dd>
+            <dt>Impact</dt><dd>Full PHP configuration, modules and environment.</dd>
+            <dt>Remediation</dt><dd>Disable diagnostic and status endpoints in production builds.</dd>
+            <dt>Finding ID</dt><dd class="mono">85cb96d14226f035</dd>
+            <dt>Scan type</dt><dd>active</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-project-top-ten/2017/A6_2017-Security_Misconfiguration" style="color:#7fd4ff">https://owasp.org/www-project-top-ten/2017/A6_2017-Security_Misconfiguration</a><br><a href="https://cwe.mitre.org/data/definitions/538.html" style="color:#7fd4ff">https://cwe.mitre.org/data/definitions/538.html</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="high"
+               data-text="jwt uses the &#39;none&#39; algorithm http://127.0.0.1:8899/ jwt-configuration javascript file http://127.0.0.1:8899/static/app.js decoded header: {&#34;alg&#34;: &#34;none&#34;, &#34;typ&#34;: &#34;jwt&#34;}">
+        <h3>JWT uses the &#39;none&#39; algorithm</h3>
+        <div class="row">
+          <span class="sev high">high</span>
+          <span>confidence: certain</span>
+          <span>verification: confirmed</span>
+          <span>check: jwt-configuration</span>
+<span class="mono">CWE-347</span><span>CVSS 5.3</span>          <span>module: vuln</span>
+          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+<dt>Parameter</dt><dd class="mono">JavaScript file http://127.0.0.1:8899/static/app.js</dd>            <dt>Evidence</dt><dd><span class="evidence mono">Decoded header: {&#34;alg&#34;: &#34;none&#34;, &#34;typ&#34;: &#34;JWT&#34;}</span></dd>
+            <dt>Impact</dt><dd>A token with alg=none is accepted without any signature check if the server is naive.</dd>
+            <dt>Remediation</dt><dd>Reject alg=none, pin a strong algorithm server-side, always set short exp and aud/iss claims, and keep tokens in HttpOnly cookies rather than URLs or storage.</dd>
+            <dt>Finding ID</dt><dd class="mono">0acce35f2b7cac74</dd>
+            <dt>Scan type</dt><dd>passive</dd>
+            <dt>References</dt>
+            <dd><a href="https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html" style="color:#7fd4ff">https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="high"
+               data-text="cors reflects the origin: https://evil.example http://127.0.0.1:8899/ cors none get http://127.0.0.1:8899/ | status=200 | len=485 | time=0.00s | body=&lt;!doctype html&gt; &lt;html lang=&#34;en&#34;&gt; &lt;head&gt;&lt;title&gt;acme portal&lt;/title&gt; &lt;script src=&#34;/static/app.js&#34;&gt;&lt;/script&gt; &lt;/head&gt; &lt;body&gt; &lt;h1&gt;acme portal&lt;/h1&gt; &lt;p&gt;welcome to the internal portal.&lt;/p&gt; &lt;a href=&#34;/api/v1/sta">
+        <h3>CORS reflects the origin: https://evil.example</h3>
+        <div class="row">
+          <span class="sev high">high</span>
+          <span>confidence: high</span>
+          <span>verification: confirmed</span>
+          <span>check: cors</span>
+<span class="mono">CWE-942</span>          <span>module: arsenal</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET http://127.0.0.1:8899/ | status=200 | len=485 | time=0.00s | body=&lt;!doctype html&gt; &lt;html lang=&#34;en&#34;&gt; &lt;head&gt;&lt;title&gt;Acme Portal&lt;/title&gt; &lt;script src=&#34;/static/app.js&#34;&gt;&lt;/script&gt; &lt;/head&gt; &lt;body&gt; &lt;h1&gt;Acme Portal&lt;/h1&gt; &lt;p&gt;Welcome to the internal portal.&lt;/p&gt; &lt;a href=&#34;/api/v1/sta</span></dd>
+            <dt>Impact</dt><dd>Any origin can read authenticated responses.</dd>
+            <dt>Remediation</dt><dd>Echo only known origins and never combine a wildcard with credentials.</dd>
+            <dt>Finding ID</dt><dd class="mono">88882f1959b589fa</dd>
+            <dt>Scan type</dt><dd>active</dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="high"
+               data-text="deserialisation of untrusted data (pickle) (app.py:32) app.py:32 py-pickle none return pickle.loads(blob)">
+        <h3>Deserialisation of untrusted data (pickle) (app.py:32)</h3>
+        <div class="row">
+          <span class="sev high">high</span>
+          <span>confidence: medium</span>
+          <span>verification: indicator</span>
+          <span>check: py-pickle</span>
+<span class="mono">CWE-502</span>          <span>module: code</span>
+          <span class="mono">STATIC app.py:32</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">return pickle.loads(blob)</span></dd>
+            <dt>Impact</dt><dd>A crafted pickle executes arbitrary code during loading.</dd>
+            <dt>Remediation</dt><dd>Use JSON or another data-only format for untrusted input.</dd>
+            <dt>Finding ID</dt><dd class="mono">7780bbe095011f3d</dd>
+            <dt>Scan type</dt><dd>source</dd>
+            <dt>References</dt>
+            <dd><a href="https://cwe.mitre.org/data/definitions/502.html" style="color:#7fd4ff">https://cwe.mitre.org/data/definitions/502.html</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="high"
+               data-text="hardcoded credential or key (app.py:13) app.py:13 py-hardcoded-secret none api_key = &#34;[redacted]&#34;">
+        <h3>Hardcoded credential or key (app.py:13)</h3>
+        <div class="row">
+          <span class="sev high">high</span>
+          <span>confidence: medium</span>
+          <span>verification: indicator</span>
+          <span>check: py-hardcoded-secret</span>
+<span class="mono">CWE-798</span>          <span>module: code</span>
+          <span class="mono">STATIC app.py:13</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">API_KEY = &#34;[REDACTED]&#34;</span></dd>
+            <dt>Impact</dt><dd>The secret ships with the code and cannot be rotated per environment.</dd>
+            <dt>Remediation</dt><dd>Load secrets from the environment or a secret manager.</dd>
+            <dt>Finding ID</dt><dd class="mono">f9b9dc11cca8f398</dd>
+            <dt>Scan type</dt><dd>source</dd>
+            <dt>References</dt>
+            <dd><a href="https://cwe.mitre.org/data/definitions/798.html" style="color:#7fd4ff">https://cwe.mitre.org/data/definitions/798.html</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="high"
+               data-text="reflected xss via tag-script-breakout http://127.0.0.1:8899/search?q=&#34;&gt;&lt;script&gt;alert(1)&lt;/script&gt; xss q get http://127.0.0.1:8899/search?q=&#34;&gt;&lt;script&gt;alert(1)&lt;/script&gt; | status=200 | len=102 | time=0.00s | param=q | payload=&#34;&gt;&lt;script&gt;alert(1)&lt;/script&gt; | body=&lt;html&gt;&lt;body&gt;&lt;h1&gt;results for &#34;&gt;&lt;script&gt;alert(1)&lt;/script&gt;&lt;/h1&gt;&lt;p&gt;no documents matched.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;">
+        <h3>Reflected XSS via tag-script-breakout</h3>
+        <div class="row">
+          <span class="sev high">high</span>
+          <span>confidence: medium</span>
+          <span>verification: indicator</span>
+          <span>check: xss</span>
+<span class="mono">CWE-79</span>          <span>module: arsenal</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/search?q=&#34;&gt;&lt;script&gt;alert(1)&lt;/script&gt;</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+<dt>Parameter</dt><dd class="mono">q</dd>            <dt>Evidence</dt><dd><span class="evidence mono">GET http://127.0.0.1:8899/search?q=&#34;&gt;&lt;script&gt;alert(1)&lt;/script&gt; | status=200 | len=102 | time=0.00s | param=q | payload=&#34;&gt;&lt;script&gt;alert(1)&lt;/script&gt; | body=&lt;html&gt;&lt;body&gt;&lt;h1&gt;Results for &#34;&gt;&lt;script&gt;alert(1)&lt;/script&gt;&lt;/h1&gt;&lt;p&gt;No documents matched.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</span></dd>
+            <dt>Impact</dt><dd>User input is returned unencoded, so script executes in the victim&#39;s browser.</dd>
+            <dt>Remediation</dt><dd>Encode output contextually and enforce a strict CSP.</dd>
+            <dt>Finding ID</dt><dd class="mono">927af44e44600b7a</dd>
+            <dt>Scan type</dt><dd>active</dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="high"
+               data-text="os.system / os.popen execution (app.py:27) app.py:27 py-os-system none os.system(&#34;cat &#34; + path)">
+        <h3>os.system / os.popen execution (app.py:27)</h3>
+        <div class="row">
+          <span class="sev high">high</span>
+          <span>confidence: medium</span>
+          <span>verification: indicator</span>
+          <span>check: py-os-system</span>
+<span class="mono">CWE-78</span>          <span>module: code</span>
+          <span class="mono">STATIC app.py:27</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">os.system(&#34;cat &#34; + path)</span></dd>
+            <dt>Impact</dt><dd>The command string is executed by a shell.</dd>
+            <dt>Remediation</dt><dd>Use subprocess with a list of arguments.</dd>
+            <dt>Finding ID</dt><dd class="mono">a22f55aca9c51c34</dd>
+            <dt>Scan type</dt><dd>source</dd>
+            <dt>References</dt>
+            <dd><a href="https://cwe.mitre.org/data/definitions/78.html" style="color:#7fd4ff">https://cwe.mitre.org/data/definitions/78.html</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="high"
+               data-text="access-control bypass (trailing-slash) on /admin http://127.0.0.1:8899/admin/ bypass none get http://127.0.0.1:8899/admin/ | status=200 | len=197 | time=0.00s | body=&lt;html&gt;&lt;head&gt;&lt;title&gt;index of /admin/&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;index of /admin/&lt;/h1&gt;&lt;pre&gt;&lt;a href=&#34;../&#34;&gt;../&lt;/a&gt; &lt;a href=&#34;users.csv&#34;&gt;users.csv&lt;/a&gt; &lt;a href=&#34;backup.sql&#34;&gt;backup.sql&lt;/a&gt;&lt;/pre&gt;&lt;/body&gt;&lt;/html&gt;">
+        <h3>Access-control bypass (trailing-slash) on /admin</h3>
+        <div class="row">
+          <span class="sev high">high</span>
+          <span>confidence: low</span>
+          <span>verification: indicator</span>
+          <span>check: bypass</span>
+<span class="mono">CWE-284</span>          <span>module: arsenal</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/admin/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET http://127.0.0.1:8899/admin/ | status=200 | len=197 | time=0.00s | body=&lt;html&gt;&lt;head&gt;&lt;title&gt;Index of /admin/&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;Index of /admin/&lt;/h1&gt;&lt;pre&gt;&lt;a href=&#34;../&#34;&gt;../&lt;/a&gt; &lt;a href=&#34;users.csv&#34;&gt;users.csv&lt;/a&gt; &lt;a href=&#34;backup.sql&#34;&gt;backup.sql&lt;/a&gt;&lt;/pre&gt;&lt;/body&gt;&lt;/html&gt;</span></dd>
+            <dt>Impact</dt><dd>A protected path is reachable through an alternative encoding.</dd>
+            <dt>Remediation</dt><dd>Normalise the path before the authorisation decision.</dd>
+            <dt>Finding ID</dt><dd class="mono">04f27829564be050</dd>
+            <dt>Scan type</dt><dd>active</dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="high"
+               data-text="django 4.0.0 matches cve-2023-46695 requirements.txt:django dependency-vulnerability none manifest requirements.txt declares django 4.0.0; the bundled advisory map lists cve-2023-46695 for versions &lt;4.2.7. confirm the deployed version before treating this as exploitable.">
+        <h3>Django 4.0.0 matches CVE-2023-46695</h3>
+        <div class="row">
+          <span class="sev high">high</span>
+          <span>confidence: low</span>
+          <span>verification: indicator</span>
+          <span>check: dependency-vulnerability</span>
+<span class="mono">CWE-770</span>          <span>module: deps</span>
+          <span class="mono">STATIC requirements.txt:Django</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">Manifest requirements.txt declares Django 4.0.0; the bundled advisory map lists CVE-2023-46695 for versions &lt;4.2.7. Confirm the deployed version before treating this as exploitable.</span></dd>
+            <dt>Impact</dt><dd>Denial of service in UsernameField on Windows through a very long password.</dd>
+            <dt>Remediation</dt><dd>Upgrade Django past &lt;4.2.7 and verify the change against the vendor advisory.</dd>
+            <dt>Finding ID</dt><dd class="mono">5b5832a35a6905c2</dd>
+            <dt>Scan type</dt><dd>source</dd>
+            <dt>References</dt>
+            <dd><a href="https://nvd.nist.gov/vuln/detail/CVE-2023-46695" style="color:#7fd4ff">https://nvd.nist.gov/vuln/detail/CVE-2023-46695</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="high"
+               data-text="potential exposure: nginx 1.18.0 matches cve-2021-23017 http://127.0.0.1:8899/ cve-correlation none version 1.18.0 was fingerprinted and the local cve map lists cve-2021-23017 for versions &lt;1.21.0. the version banner is self-reported and has not been verified against the binary.">
+        <h3>Potential exposure: nginx 1.18.0 matches CVE-2021-23017</h3>
+        <div class="row">
+          <span class="sev high">high</span>
+          <span>confidence: low</span>
+          <span>verification: observed</span>
+          <span>check: cve-correlation</span>
+<span class="mono">CWE-1104</span>          <span>module: infra</span>
+          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">Version 1.18.0 was fingerprinted and the local CVE map lists CVE-2021-23017 for versions &lt;1.21.0. The version banner is self-reported and has not been verified against the binary.</span></dd>
+            <dt>Impact</dt><dd>Off-by-one in the DNS resolver allows a one-byte memory overwrite.</dd>
+            <dt>Remediation</dt><dd>Confirm the exact installed version, review the advisory and upgrade. This is a version-based correlation, not a confirmed vulnerability.</dd>
+            <dt>Finding ID</dt><dd class="mono">f6910af2849f95af</dd>
+            <dt>Scan type</dt><dd>active</dd>
+            <dt>References</dt>
+            <dd><a href="https://nvd.nist.gov/vuln/detail/CVE-2021-23017" style="color:#7fd4ff">https://nvd.nist.gov/vuln/detail/CVE-2021-23017</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="high"
+               data-text="lodash 4.17.20 matches cve-2021-23337 package.json:lodash dependency-vulnerability none manifest package.json declares lodash 4.17.20; the bundled advisory map lists cve-2021-23337 for versions &lt;4.17.21. confirm the deployed version before treating this as exploitable.">
+        <h3>lodash 4.17.20 matches CVE-2021-23337</h3>
+        <div class="row">
+          <span class="sev high">high</span>
+          <span>confidence: low</span>
+          <span>verification: indicator</span>
+          <span>check: dependency-vulnerability</span>
+<span class="mono">CWE-78</span>          <span>module: deps</span>
+          <span class="mono">STATIC package.json:lodash</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">Manifest package.json declares lodash 4.17.20; the bundled advisory map lists CVE-2021-23337 for versions &lt;4.17.21. Confirm the deployed version before treating this as exploitable.</span></dd>
+            <dt>Impact</dt><dd>Command injection through template options.</dd>
+            <dt>Remediation</dt><dd>Upgrade lodash past &lt;4.17.21 and verify the change against the vendor advisory.</dd>
+            <dt>Finding ID</dt><dd class="mono">ce8d9562893f81e8</dd>
+            <dt>Scan type</dt><dd>source</dd>
+            <dt>References</dt>
+            <dd><a href="https://nvd.nist.gov/vuln/detail/CVE-2021-23337" style="color:#7fd4ff">https://nvd.nist.gov/vuln/detail/CVE-2021-23337</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="medium"
+               data-text="cookie &#39;phpsessid&#39; is missing protective attributes http://127.0.0.1:8899/ cookie-attributes phpsessid set-cookie phpsessid: missing httponly attribute; samesite=unset">
+        <h3>Cookie &#39;PHPSESSID&#39; is missing protective attributes</h3>
+        <div class="row">
+          <span class="sev medium">medium</span>
+          <span>confidence: certain</span>
+          <span>verification: confirmed</span>
+          <span>check: cookie-attributes</span>
+<span class="mono">CWE-1004</span><span>CVSS 3.1</span>          <span>module: vuln</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+<dt>Parameter</dt><dd class="mono">PHPSESSID</dd>            <dt>Evidence</dt><dd><span class="evidence mono">Set-Cookie PHPSESSID: missing HttpOnly attribute; SameSite=unset</span></dd>
+            <dt>Impact</dt><dd>Cookies without these attributes can be sent over plain HTTP, read by injected scripts, or attached to cross-site requests.</dd>
+            <dt>Remediation</dt><dd>Mark session cookies Secure and HttpOnly, set SameSite=Lax or Strict, and avoid Domain attributes that widen the cookie scope.</dd>
+            <dt>Finding ID</dt><dd class="mono">ca6c80b15fa95b35</dd>
+            <dt>Scan type</dt><dd>passive</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-community/controls/SecureCookieAttribute" style="color:#7fd4ff">https://owasp.org/www-community/controls/SecureCookieAttribute</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="medium"
+               data-text="missing content-security-policy header http://127.0.0.1:8899/ security-headers none no content-security-policy header in the response.">
+        <h3>Missing Content-Security-Policy header</h3>
+        <div class="row">
+          <span class="sev medium">medium</span>
+          <span>confidence: certain</span>
+          <span>verification: confirmed</span>
+          <span>check: security-headers</span>
+<span class="mono">CWE-693</span><span>CVSS 3.7</span>          <span>module: vuln</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">No Content-Security-Policy header in the response.</span></dd>
+            <dt>Impact</dt><dd>Without a CSP the browser will execute any injected script, which turns a single reflection into full cross-site scripting.</dd>
+            <dt>Remediation</dt><dd>Set Strict-Transport-Security, Content-Security-Policy, X-Content-Type-Options: nosniff, X-Frame-Options (or CSP frame-ancestors), Referrer-Policy and Permissions-Policy at the edge or application layer.</dd>
+            <dt>Finding ID</dt><dd class="mono">3f2dc7deaf5b880f</dd>
+            <dt>Scan type</dt><dd>passive</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-project-secure-headers/" style="color:#7fd4ff">https://owasp.org/www-project-secure-headers/</a><br><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers" style="color:#7fd4ff">https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="medium"
+               data-text="missing clickjacking protection http://127.0.0.1:8899/ security-headers none neither x-frame-options nor csp frame-ancestors is present.">
+        <h3>Missing clickjacking protection</h3>
+        <div class="row">
+          <span class="sev medium">medium</span>
+          <span>confidence: certain</span>
+          <span>verification: confirmed</span>
+          <span>check: security-headers</span>
+<span class="mono">CWE-693</span><span>CVSS 3.7</span>          <span>module: vuln</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">Neither X-Frame-Options nor CSP frame-ancestors is present.</span></dd>
+            <dt>Impact</dt><dd>The page can be framed by a third-party site and used for clickjacking.</dd>
+            <dt>Remediation</dt><dd>Set Strict-Transport-Security, Content-Security-Policy, X-Content-Type-Options: nosniff, X-Frame-Options (or CSP frame-ancestors), Referrer-Policy and Permissions-Policy at the edge or application layer.</dd>
+            <dt>Finding ID</dt><dd class="mono">fe9dac4ccfa3509c</dd>
+            <dt>Scan type</dt><dd>passive</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-project-secure-headers/" style="color:#7fd4ff">https://owasp.org/www-project-secure-headers/</a><br><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers" style="color:#7fd4ff">https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="medium"
+               data-text="open redirect via parameter &#39;url&#39; http://127.0.0.1:8899/redirect?url=%2f%2fzerospecter-canary.invalid open-redirect url location: //zerospecter-canary.invalid">
+        <h3>Open redirect via parameter &#39;url&#39;</h3>
+        <div class="row">
+          <span class="sev medium">medium</span>
+          <span>confidence: certain</span>
+          <span>verification: confirmed</span>
+          <span>check: open-redirect</span>
+<span class="mono">CWE-601</span><span>CVSS 4.3</span>          <span>module: vuln</span>
+<span>status: 302</span>          <span class="mono">GET http://127.0.0.1:8899/redirect?url=%2F%2Fzerospecter-canary.invalid</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+<dt>Parameter</dt><dd class="mono">url</dd>            <dt>Evidence</dt><dd><span class="evidence mono">Location: //zerospecter-canary.invalid</span></dd>
+            <dt>Impact</dt><dd>Attackers can craft trusted links that bounce users to a malicious site, which undermines phishing defences.</dd>
+            <dt>Remediation</dt><dd>Resolve redirect targets against an allow-list of local paths and reject any absolute URL that leaves the application origin.</dd>
+            <dt>Finding ID</dt><dd class="mono">dd272e7fe33b3114</dd>
+            <dt>Scan type</dt><dd>active</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-community/attacks/Unvalidated_Redirects_and_Forwards_Cheat_Sheet" style="color:#7fd4ff">https://owasp.org/www-community/attacks/Unvalidated_Redirects_and_Forwards_Cheat_Sheet</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="medium"
+               data-text="site is served over plain http http://127.0.0.1:8899/ tls-configuration none the target url uses the http scheme.">
+        <h3>Site is served over plain HTTP</h3>
+        <div class="row">
+          <span class="sev medium">medium</span>
+          <span>confidence: certain</span>
+          <span>verification: confirmed</span>
+          <span>check: tls-configuration</span>
+<span class="mono">CWE-326</span><span>CVSS 5.9</span>          <span>module: vuln</span>
+          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">The target URL uses the http scheme.</span></dd>
+            <dt>Impact</dt><dd>Credentials and session cookies travel in clear text.</dd>
+            <dt>Remediation</dt><dd>Serve TLS 1.2 or newer only, use a certificate from a trusted CA, enable automatic renewal and redirect all plain HTTP traffic to HTTPS.</dd>
+            <dt>Finding ID</dt><dd class="mono">29de5291ba56136f</dd>
+            <dt>Scan type</dt><dd>passive</dd>
+            <dt>References</dt>
+            <dd><a href="https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html" style="color:#7fd4ff">https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="medium"
+               data-text="configuration exposed: /debug http://127.0.0.1:8899/debug config none get http://127.0.0.1:8899/debug | status=200 | len=151 | time=0.00s | body=&lt;html&gt;&lt;body&gt;&lt;h1&gt;debug&lt;/h1&gt;&lt;pre&gt;traceback (most recent call last): file &#39;/srv/app/views.py&#39;, line 88, in index keyerror: &#39;user_id&#39;&lt;/pre&gt;&lt;/body&gt;&lt;/html&gt;">
+        <h3>Configuration exposed: /debug</h3>
+        <div class="row">
+          <span class="sev medium">medium</span>
+          <span>confidence: high</span>
+          <span>verification: confirmed</span>
+          <span>check: config</span>
+<span class="mono">CWE-16</span>          <span>module: arsenal</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/debug</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET http://127.0.0.1:8899/debug | status=200 | len=151 | time=0.00s | body=&lt;html&gt;&lt;body&gt;&lt;h1&gt;Debug&lt;/h1&gt;&lt;pre&gt;Traceback (most recent call last): File &#39;/srv/app/views.py&#39;, line 88, in index KeyError: &#39;user_id&#39;&lt;/pre&gt;&lt;/body&gt;&lt;/html&gt;</span></dd>
+            <dt>Impact</dt><dd>Debug page</dd>
+            <dt>Remediation</dt><dd>Remove the file from the web root or block it at the edge.</dd>
+            <dt>Finding ID</dt><dd class="mono">589578ef3815f65f</dd>
+            <dt>Scan type</dt><dd>active</dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="medium"
+               data-text="configuration exposed: /phpinfo.php http://127.0.0.1:8899/phpinfo.php config none get http://127.0.0.1:8899/phpinfo.php | status=200 | len=52 | time=0.00s | body=&lt;html&gt;&lt;body&gt;&lt;h1&gt;php version 7.4.3&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;">
+        <h3>Configuration exposed: /phpinfo.php</h3>
+        <div class="row">
+          <span class="sev medium">medium</span>
+          <span>confidence: high</span>
+          <span>verification: confirmed</span>
+          <span>check: config</span>
+<span class="mono">CWE-16</span>          <span>module: arsenal</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/phpinfo.php</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET http://127.0.0.1:8899/phpinfo.php | status=200 | len=52 | time=0.00s | body=&lt;html&gt;&lt;body&gt;&lt;h1&gt;PHP Version 7.4.3&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;</span></dd>
+            <dt>Impact</dt><dd>phpinfo disclosure</dd>
+            <dt>Remediation</dt><dd>Remove the file from the web root or block it at the edge.</dd>
+            <dt>Finding ID</dt><dd class="mono">665bd8a5ef48ed3f</dd>
+            <dt>Scan type</dt><dd>active</dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="medium"
+               data-text="configuration exposed: /swagger.json http://127.0.0.1:8899/swagger.json config none get http://127.0.0.1:8899/swagger.json | status=200 | len=82 | time=0.00s | body={&#34;swagger&#34;: &#34;2.0&#34;, &#34;info&#34;: {&#34;title&#34;: &#34;acme api&#34;}, &#34;paths&#34;: {&#34;/api/v1/status&#34;: {}}}">
+        <h3>Configuration exposed: /swagger.json</h3>
+        <div class="row">
+          <span class="sev medium">medium</span>
+          <span>confidence: high</span>
+          <span>verification: confirmed</span>
+          <span>check: config</span>
+<span class="mono">CWE-16</span>          <span>module: arsenal</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/swagger.json</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET http://127.0.0.1:8899/swagger.json | status=200 | len=82 | time=0.00s | body={&#34;swagger&#34;: &#34;2.0&#34;, &#34;info&#34;: {&#34;title&#34;: &#34;Acme API&#34;}, &#34;paths&#34;: {&#34;/api/v1/status&#34;: {}}}</span></dd>
+            <dt>Impact</dt><dd>OpenAPI document</dd>
+            <dt>Remediation</dt><dd>Remove the file from the web root or block it at the edge.</dd>
+            <dt>Finding ID</dt><dd class="mono">bf786231ca3dc92b</dd>
+            <dt>Scan type</dt><dd>active</dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="medium"
+               data-text="exposed directory or surface: /admin/ http://127.0.0.1:8899/admin/ listing none get http://127.0.0.1:8899/admin/ | status=200 | len=197 | time=0.00s | body=&lt;html&gt;&lt;head&gt;&lt;title&gt;index of /admin/&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;index of /admin/&lt;/h1&gt;&lt;pre&gt;&lt;a href=&#34;../&#34;&gt;../&lt;/a&gt; &lt;a href=&#34;users.csv&#34;&gt;users.csv&lt;/a&gt; &lt;a href=&#34;backup.sql&#34;&gt;backup.sql&lt;/a&gt;&lt;/pre&gt;&lt;/body&gt;&lt;/html&gt;">
+        <h3>Exposed directory or surface: /admin/</h3>
+        <div class="row">
+          <span class="sev medium">medium</span>
+          <span>confidence: high</span>
+          <span>verification: confirmed</span>
+          <span>check: listing</span>
+<span class="mono">CWE-548</span>          <span>module: arsenal</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/admin/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET http://127.0.0.1:8899/admin/ | status=200 | len=197 | time=0.00s | body=&lt;html&gt;&lt;head&gt;&lt;title&gt;Index of /admin/&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;Index of /admin/&lt;/h1&gt;&lt;pre&gt;&lt;a href=&#34;../&#34;&gt;../&lt;/a&gt; &lt;a href=&#34;users.csv&#34;&gt;users.csv&lt;/a&gt; &lt;a href=&#34;backup.sql&#34;&gt;backup.sql&lt;/a&gt;&lt;/pre&gt;&lt;/body&gt;&lt;/html&gt;</span></dd>
+            <dt>Impact</dt><dd>Administrative area</dd>
+            <dt>Remediation</dt><dd>Remove the file from the web root or block it at the edge.</dd>
+            <dt>Finding ID</dt><dd class="mono">a2a378d758e058c7</dd>
+            <dt>Scan type</dt><dd>active</dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="medium"
+               data-text="open redirect via absolute-https http://127.0.0.1:8899/redirect?url=https://evil.example/ redirect url get http://127.0.0.1:8899/redirect?url=https://evil.example/ | status=302 | len=10 | time=0.00s | param=url | payload=https://evil.example/ | body=302: found">
+        <h3>Open redirect via absolute-https</h3>
+        <div class="row">
+          <span class="sev medium">medium</span>
+          <span>confidence: high</span>
+          <span>verification: confirmed</span>
+          <span>check: redirect</span>
+<span class="mono">CWE-601</span>          <span>module: arsenal</span>
+<span>status: 302</span>          <span class="mono">GET http://127.0.0.1:8899/redirect?url=https://evil.example/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+<dt>Parameter</dt><dd class="mono">url</dd>            <dt>Evidence</dt><dd><span class="evidence mono">GET http://127.0.0.1:8899/redirect?url=https://evil.example/ | status=302 | len=10 | time=0.00s | param=url | payload=https://evil.example/ | body=302: Found</span></dd>
+            <dt>Impact</dt><dd>Attackers can bounce users to an arbitrary domain from a trusted link.</dd>
+            <dt>Remediation</dt><dd>Resolve redirect targets against an allowlist of paths or hosts.</dd>
+            <dt>Finding ID</dt><dd class="mono">89fdc4d860a5ea2f</dd>
+            <dt>Scan type</dt><dd>active</dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="medium"
+               data-text="administrative surface: /admin/ http://127.0.0.1:8899/admin/ admin none get http://127.0.0.1:8899/admin/ | status=200 | len=197 | time=0.00s | body=&lt;html&gt;&lt;head&gt;&lt;title&gt;index of /admin/&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;index of /admin/&lt;/h1&gt;&lt;pre&gt;&lt;a href=&#34;../&#34;&gt;../&lt;/a&gt; &lt;a href=&#34;users.csv&#34;&gt;users.csv&lt;/a&gt; &lt;a href=&#34;backup.sql&#34;&gt;backup.sql&lt;/a&gt;&lt;/pre&gt;&lt;/body&gt;&lt;/html&gt;">
+        <h3>Administrative surface: /admin/</h3>
+        <div class="row">
+          <span class="sev medium">medium</span>
+          <span>confidence: medium</span>
+          <span>verification: indicator</span>
+          <span>check: admin</span>
+<span class="mono">CWE-284</span>          <span>module: arsenal</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/admin/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET http://127.0.0.1:8899/admin/ | status=200 | len=197 | time=0.00s | body=&lt;html&gt;&lt;head&gt;&lt;title&gt;Index of /admin/&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;Index of /admin/&lt;/h1&gt;&lt;pre&gt;&lt;a href=&#34;../&#34;&gt;../&lt;/a&gt; &lt;a href=&#34;users.csv&#34;&gt;users.csv&lt;/a&gt; &lt;a href=&#34;backup.sql&#34;&gt;backup.sql&lt;/a&gt;&lt;/pre&gt;&lt;/body&gt;&lt;/html&gt;</span></dd>
+            <dt>Impact</dt><dd>An administrative interface is reachable without authentication.</dd>
+            <dt>Remediation</dt><dd>Put the interface behind authentication and an IP allowlist.</dd>
+            <dt>Finding ID</dt><dd class="mono">9b4a80de2650ac75</dd>
+            <dt>Scan type</dt><dd>active</dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="medium"
+               data-text="debug mode enabled (app.py:14) app.py:14 py-debug-on none debug = true">
+        <h3>Debug mode enabled (app.py:14)</h3>
+        <div class="row">
+          <span class="sev medium">medium</span>
+          <span>confidence: medium</span>
+          <span>verification: indicator</span>
+          <span>check: py-debug-on</span>
+<span class="mono">CWE-489</span>          <span>module: code</span>
+          <span class="mono">STATIC app.py:14</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">DEBUG = True</span></dd>
+            <dt>Impact</dt><dd>Debug mode leaks stack traces and settings, and enables the debugger.</dd>
+            <dt>Remediation</dt><dd>Read DEBUG from the environment and default to False.</dd>
+            <dt>Finding ID</dt><dd class="mono">757a6936b816b8fd</dd>
+            <dt>Scan type</dt><dd>source</dd>
+            <dt>References</dt>
+            <dd><a href="https://cwe.mitre.org/data/definitions/489.html" style="color:#7fd4ff">https://cwe.mitre.org/data/definitions/489.html</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="medium"
+               data-text="diagnostic endpoint reachable http://127.0.0.1:8899/debug information-disclosure none get /debug returned 200 with diagnostic content.">
+        <h3>Diagnostic endpoint reachable</h3>
+        <div class="row">
+          <span class="sev medium">medium</span>
+          <span>confidence: medium</span>
+          <span>verification: indicator</span>
+          <span>check: information-disclosure</span>
+<span class="mono">CWE-200</span><span>CVSS 5.3</span>          <span>module: vuln</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/debug</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET /debug returned 200 with diagnostic content.</span></dd>
+            <dt>Impact</dt><dd>Diagnostic endpoints frequently expose environment variables, connection strings and internal state.</dd>
+            <dt>Remediation</dt><dd>Remove or genericise banner headers, disable debug mode in production, return uniform error pages and disable directory indexing.</dd>
+            <dt>Finding ID</dt><dd class="mono">5d5e8664da0cb282</dd>
+            <dt>Scan type</dt><dd>passive</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-project-top-ten/2017/A3_2017-Sensitive_Data_Exposure" style="color:#7fd4ff">https://owasp.org/www-project-top-ten/2017/A3_2017-Sensitive_Data_Exposure</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="medium"
+               data-text="django 4.0.0 matches cve-2024-27351 requirements.txt:django dependency-vulnerability none manifest requirements.txt declares django 4.0.0; the bundled advisory map lists cve-2024-27351 for versions &lt;4.2.11. confirm the deployed version before treating this as exploitable.">
+        <h3>Django 4.0.0 matches CVE-2024-27351</h3>
+        <div class="row">
+          <span class="sev medium">medium</span>
+          <span>confidence: low</span>
+          <span>verification: indicator</span>
+          <span>check: dependency-vulnerability</span>
+<span class="mono">CWE-1333</span>          <span>module: deps</span>
+          <span class="mono">STATIC requirements.txt:Django</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">Manifest requirements.txt declares Django 4.0.0; the bundled advisory map lists CVE-2024-27351 for versions &lt;4.2.11. Confirm the deployed version before treating this as exploitable.</span></dd>
+            <dt>Impact</dt><dd>Potential ReDoS in the Truncator and Truncator-like utilities.</dd>
+            <dt>Remediation</dt><dd>Upgrade Django past &lt;4.2.11 and verify the change against the vendor advisory.</dd>
+            <dt>Finding ID</dt><dd class="mono">e9ae515e6ef804ca</dd>
+            <dt>Scan type</dt><dd>source</dd>
+            <dt>References</dt>
+            <dd><a href="https://nvd.nist.gov/vuln/detail/CVE-2024-27351" style="color:#7fd4ff">https://nvd.nist.gov/vuln/detail/CVE-2024-27351</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="medium"
+               data-text="express 4.17.1 matches cve-2024-29041 package.json:express dependency-vulnerability none manifest package.json declares express 4.17.1; the bundled advisory map lists cve-2024-29041 for versions &lt;4.19.2. confirm the deployed version before treating this as exploitable.">
+        <h3>express 4.17.1 matches CVE-2024-29041</h3>
+        <div class="row">
+          <span class="sev medium">medium</span>
+          <span>confidence: low</span>
+          <span>verification: indicator</span>
+          <span>check: dependency-vulnerability</span>
+<span class="mono">CWE-601</span>          <span>module: deps</span>
+          <span class="mono">STATIC package.json:express</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">Manifest package.json declares express 4.17.1; the bundled advisory map lists CVE-2024-29041 for versions &lt;4.19.2. Confirm the deployed version before treating this as exploitable.</span></dd>
+            <dt>Impact</dt><dd>Open redirect through malformed URLs passed to res.location.</dd>
+            <dt>Remediation</dt><dd>Upgrade express past &lt;4.19.2 and verify the change against the vendor advisory.</dd>
+            <dt>Finding ID</dt><dd class="mono">2ce5043d8881da20</dd>
+            <dt>Scan type</dt><dd>source</dd>
+            <dt>References</dt>
+            <dd><a href="https://nvd.nist.gov/vuln/detail/CVE-2024-29041" style="color:#7fd4ff">https://nvd.nist.gov/vuln/detail/CVE-2024-29041</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="medium"
+               data-text="requests 2.28.0 matches cve-2023-32681 requirements.txt:requests dependency-vulnerability none manifest requirements.txt declares requests 2.28.0; the bundled advisory map lists cve-2023-32681 for versions &lt;2.31.0. confirm the deployed version before treating this as exploitable.">
+        <h3>requests 2.28.0 matches CVE-2023-32681</h3>
+        <div class="row">
+          <span class="sev medium">medium</span>
+          <span>confidence: low</span>
+          <span>verification: indicator</span>
+          <span>check: dependency-vulnerability</span>
+<span class="mono">CWE-200</span>          <span>module: deps</span>
+          <span class="mono">STATIC requirements.txt:requests</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">Manifest requirements.txt declares requests 2.28.0; the bundled advisory map lists CVE-2023-32681 for versions &lt;2.31.0. Confirm the deployed version before treating this as exploitable.</span></dd>
+            <dt>Impact</dt><dd>Proxy-Authorization header leaks to destination servers on redirect.</dd>
+            <dt>Remediation</dt><dd>Upgrade requests past &lt;2.31.0 and verify the change against the vendor advisory.</dd>
+            <dt>Finding ID</dt><dd class="mono">049f3c08c1d33beb</dd>
+            <dt>Scan type</dt><dd>source</dd>
+            <dt>References</dt>
+            <dd><a href="https://nvd.nist.gov/vuln/detail/CVE-2023-32681" style="color:#7fd4ff">https://nvd.nist.gov/vuln/detail/CVE-2023-32681</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="exposed sensitive file: /swagger.json http://127.0.0.1:8899/swagger.json sensitive-file none get /swagger.json -&gt; 200 (82 bytes, application/json; charset=utf-8) | content signature matched: /&#34;swagger&#34;\s*:/ | snippet: {&#34;swagger&#34;: &#34;2.0&#34;, &#34;info&#34;: {&#34;title&#34;: &#34;acme api&#34;}, &#34;paths&#34;: {&#34;/api/v1/status&#34;: {}}}">
+        <h3>Exposed sensitive file: /swagger.json</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: certain</span>
+          <span>verification: observed</span>
+          <span>check: sensitive-file</span>
+<span class="mono">CWE-538</span>          <span>module: files</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/swagger.json</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET /swagger.json -&gt; 200 (82 bytes, application/json; charset=utf-8) | content signature matched: /&#34;swagger&#34;\s*:/ | snippet: {&#34;swagger&#34;: &#34;2.0&#34;, &#34;info&#34;: {&#34;title&#34;: &#34;Acme API&#34;}, &#34;paths&#34;: {&#34;/api/v1/status&#34;: {}}}</span></dd>
+            <dt>Impact</dt><dd>API description revealing every endpoint and parameter.</dd>
+            <dt>Remediation</dt><dd>Restrict API documentation to authenticated internal users or disable it in production.</dd>
+            <dt>Finding ID</dt><dd class="mono">fffccfcf1b1b830e</dd>
+            <dt>Scan type</dt><dd>active</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-project-top-ten/2017/A6_2017-Security_Misconfiguration" style="color:#7fd4ff">https://owasp.org/www-project-top-ten/2017/A6_2017-Security_Misconfiguration</a><br><a href="https://cwe.mitre.org/data/definitions/538.html" style="color:#7fd4ff">https://cwe.mitre.org/data/definitions/538.html</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="missing referrer-policy header http://127.0.0.1:8899/ security-headers none no referrer-policy header in the response.">
+        <h3>Missing Referrer-Policy header</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: certain</span>
+          <span>verification: confirmed</span>
+          <span>check: security-headers</span>
+<span class="mono">CWE-693</span><span>CVSS 3.7</span>          <span>module: vuln</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">No Referrer-Policy header in the response.</span></dd>
+            <dt>Impact</dt><dd>Full URLs, including tokens in query strings, may leak to third parties.</dd>
+            <dt>Remediation</dt><dd>Set Strict-Transport-Security, Content-Security-Policy, X-Content-Type-Options: nosniff, X-Frame-Options (or CSP frame-ancestors), Referrer-Policy and Permissions-Policy at the edge or application layer.</dd>
+            <dt>Finding ID</dt><dd class="mono">0e9cd11732fd313e</dd>
+            <dt>Scan type</dt><dd>passive</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-project-secure-headers/" style="color:#7fd4ff">https://owasp.org/www-project-secure-headers/</a><br><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers" style="color:#7fd4ff">https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="missing x-content-type-options: nosniff http://127.0.0.1:8899/ security-headers none x-content-type-options: &lt;absent&gt;">
+        <h3>Missing X-Content-Type-Options: nosniff</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: certain</span>
+          <span>verification: confirmed</span>
+          <span>check: security-headers</span>
+<span class="mono">CWE-693</span><span>CVSS 3.7</span>          <span>module: vuln</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">x-content-type-options: &lt;absent&gt;</span></dd>
+            <dt>Impact</dt><dd>Browsers may sniff content types and execute non-script responses.</dd>
+            <dt>Remediation</dt><dd>Set Strict-Transport-Security, Content-Security-Policy, X-Content-Type-Options: nosniff, X-Frame-Options (or CSP frame-ancestors), Referrer-Policy and Permissions-Policy at the edge or application layer.</dd>
+            <dt>Finding ID</dt><dd class="mono">ee3a0bc8a5e84cdf</dd>
+            <dt>Scan type</dt><dd>passive</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-project-secure-headers/" style="color:#7fd4ff">https://owasp.org/www-project-secure-headers/</a><br><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers" style="color:#7fd4ff">https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="technology version disclosed in &#39;server&#39; header http://127.0.0.1:8899/ information-disclosure none server: nginx/1.18.0">
+        <h3>Technology version disclosed in &#39;server&#39; header</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: certain</span>
+          <span>verification: confirmed</span>
+          <span>check: information-disclosure</span>
+<span class="mono">CWE-200</span><span>CVSS 5.3</span>          <span>module: vuln</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">server: nginx/1.18.0</span></dd>
+            <dt>Impact</dt><dd>Exact versions let an attacker select matching public exploits without probing.</dd>
+            <dt>Remediation</dt><dd>Remove or genericise banner headers, disable debug mode in production, return uniform error pages and disable directory indexing.</dd>
+            <dt>Finding ID</dt><dd class="mono">5515c9825383fbd1</dd>
+            <dt>Scan type</dt><dd>passive</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-project-top-ten/2017/A3_2017-Sensitive_Data_Exposure" style="color:#7fd4ff">https://owasp.org/www-project-top-ten/2017/A3_2017-Sensitive_Data_Exposure</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="technology version disclosed in &#39;x-powered-by&#39; header http://127.0.0.1:8899/ information-disclosure none x-powered-by: php/7.4.3">
+        <h3>Technology version disclosed in &#39;x-powered-by&#39; header</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: certain</span>
+          <span>verification: confirmed</span>
+          <span>check: information-disclosure</span>
+<span class="mono">CWE-200</span><span>CVSS 5.3</span>          <span>module: vuln</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">x-powered-by: PHP/7.4.3</span></dd>
+            <dt>Impact</dt><dd>Exact versions let an attacker select matching public exploits without probing.</dd>
+            <dt>Remediation</dt><dd>Remove or genericise banner headers, disable debug mode in production, return uniform error pages and disable directory indexing.</dd>
+            <dt>Finding ID</dt><dd class="mono">2c17a9350186e523</dd>
+            <dt>Scan type</dt><dd>passive</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-project-top-ten/2017/A3_2017-Sensitive_Data_Exposure" style="color:#7fd4ff">https://owasp.org/www-project-top-ten/2017/A3_2017-Sensitive_Data_Exposure</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="administrative entry points: /admin/ is reachable http://127.0.0.1:8899/admin/ template-probes none 200, 197 bytes, signature matched: &lt;html&gt;&lt;head&gt;&lt;title&gt;index of /admin/&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;index of /admin/&lt;/h1&gt;&lt;pre&gt;&lt;a href=">
+        <h3>Administrative entry points: /admin/ is reachable</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: high</span>
+          <span>verification: confirmed</span>
+          <span>check: template-probes</span>
+<span class="mono">CWE-200</span><span>CVSS 5.3</span>          <span>module: vuln</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/admin/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">200, 197 bytes, signature matched: &lt;html&gt;&lt;head&gt;&lt;title&gt;Index of /admin/&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;Index of /admin/&lt;/h1&gt;&lt;pre&gt;&lt;a href=</span></dd>
+            <dt>Impact</dt><dd>An administrative or login interface is reachable.</dd>
+            <dt>Remediation</dt><dd>Restrict administrative interfaces by IP and enforce strong authentication.</dd>
+            <dt>Finding ID</dt><dd class="mono">a0b466f5fcdbb665</dd>
+            <dt>Scan type</dt><dd>passive</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-project-top-ten/2017/A6_2017-Security_Misconfiguration" style="color:#7fd4ff">https://owasp.org/www-project-top-ten/2017/A6_2017-Security_Misconfiguration</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="parameter &#39;q&#39; is reflected unencoded in the response http://127.0.0.1:8899/search?q=zs177a3736 reflected-input q canary &#39;zs177a3736&#39; appeared in the html body; 6/6 markup payload(s) were echoed verbatim.">
+        <h3>Parameter &#39;q&#39; is reflected unencoded in the response</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: high</span>
+          <span>verification: confirmed</span>
+          <span>check: reflected-input</span>
+<span class="mono">CWE-79</span><span>CVSS 6.1</span>          <span>module: vuln</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/search?q=zs177a3736</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+<dt>Parameter</dt><dd class="mono">q</dd>            <dt>Evidence</dt><dd><span class="evidence mono">Canary &#39;zs177a3736&#39; appeared in the HTML body; 6/6 markup payload(s) were echoed verbatim.</span></dd>
+            <dt>Impact</dt><dd>Unencoded reflection in a script context is directly exploitable as cross-site scripting when an attacker controls the value.</dd>
+            <dt>Remediation</dt><dd>Encode all output for its HTML context and validate input server-side. Treat reflection as a precursor to cross-site scripting, not as harmless behaviour.</dd>
+            <dt>Finding ID</dt><dd class="mono">9004acf6273317a1</dd>
+            <dt>Scan type</dt><dd>active</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-community/attacks/xss/" style="color:#7fd4ff">https://owasp.org/www-community/attacks/xss/</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="server software and version (server) http://127.0.0.1:8899/ banner none get http://127.0.0.1:8899/ | status=200 | len=485 | time=0.01s | body=&lt;!doctype html&gt; &lt;html lang=&#34;en&#34;&gt; &lt;head&gt;&lt;title&gt;acme portal&lt;/title&gt; &lt;script src=&#34;/static/app.js&#34;&gt;&lt;/script&gt; &lt;/head&gt; &lt;body&gt; &lt;h1&gt;acme portal&lt;/h1&gt; &lt;p&gt;welcome to the internal portal.&lt;/p&gt; &lt;a href=&#34;/api/v1/sta">
+        <h3>Server software and version (server)</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: high</span>
+          <span>verification: confirmed</span>
+          <span>check: banner</span>
+<span class="mono">CWE-200</span>          <span>module: arsenal</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET http://127.0.0.1:8899/ | status=200 | len=485 | time=0.01s | body=&lt;!doctype html&gt; &lt;html lang=&#34;en&#34;&gt; &lt;head&gt;&lt;title&gt;Acme Portal&lt;/title&gt; &lt;script src=&#34;/static/app.js&#34;&gt;&lt;/script&gt; &lt;/head&gt; &lt;body&gt; &lt;h1&gt;Acme Portal&lt;/h1&gt; &lt;p&gt;Welcome to the internal portal.&lt;/p&gt; &lt;a href=&#34;/api/v1/sta</span></dd>
+            <dt>Impact</dt><dd>The response advertises server.</dd>
+            <dt>Remediation</dt><dd>Suppress version banners at the reverse proxy or application server.</dd>
+            <dt>Finding ID</dt><dd class="mono">7eef38462d60475f</dd>
+            <dt>Scan type</dt><dd>active</dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="swagger/openapi description is publicly reachable http://127.0.0.1:8899/swagger.json api-exposure none get /swagger.json returned 200 with documentation content (82 bytes).">
+        <h3>Swagger/OpenAPI description is publicly reachable</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: high</span>
+          <span>verification: confirmed</span>
+          <span>check: api-exposure</span>
+<span class="mono">CWE-200</span><span>CVSS 3.7</span>          <span>module: vuln</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/swagger.json</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET /swagger.json returned 200 with documentation content (82 bytes).</span></dd>
+            <dt>Impact</dt><dd>Published schema details shorten the reconnaissance phase for an attacker.</dd>
+            <dt>Remediation</dt><dd>Restrict API documentation to authenticated internal users, disable GraphQL introspection in production and require authentication on data endpoints.</dd>
+            <dt>Finding ID</dt><dd class="mono">d9202a5f38ead9af</dd>
+            <dt>Scan type</dt><dd>active</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-project-api-security/" style="color:#7fd4ff">https://owasp.org/www-project-api-security/</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="api endpoint: /api/v1/status http://127.0.0.1:8899/api/v1/status api none get http://127.0.0.1:8899/api/v1/status | status=200 | len=53 | time=0.00s | body={&#34;status&#34;: &#34;ok&#34;, &#34;version&#34;: &#34;1.4.2&#34;, &#34;uptime&#34;: 91234}">
+        <h3>API endpoint: /api/v1/status</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: medium</span>
+          <span>verification: indicator</span>
+          <span>check: api</span>
+<span class="mono">CWE-200</span>          <span>module: arsenal</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/api/v1/status</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET http://127.0.0.1:8899/api/v1/status | status=200 | len=53 | time=0.00s | body={&#34;status&#34;: &#34;ok&#34;, &#34;version&#34;: &#34;1.4.2&#34;, &#34;uptime&#34;: 91234}</span></dd>
+            <dt>Impact</dt><dd>The endpoint returns structured data without authentication.</dd>
+            <dt>Remediation</dt><dd>Require authentication and authorisation on every data endpoint.</dd>
+            <dt>Finding ID</dt><dd class="mono">d0617c603317455e</dd>
+            <dt>Scan type</dt><dd>active</dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="api endpoint: /swagger.json http://127.0.0.1:8899/swagger.json api none get http://127.0.0.1:8899/swagger.json | status=200 | len=82 | time=0.00s | body={&#34;swagger&#34;: &#34;2.0&#34;, &#34;info&#34;: {&#34;title&#34;: &#34;acme api&#34;}, &#34;paths&#34;: {&#34;/api/v1/status&#34;: {}}}">
+        <h3>API endpoint: /swagger.json</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: medium</span>
+          <span>verification: indicator</span>
+          <span>check: api</span>
+<span class="mono">CWE-200</span>          <span>module: arsenal</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/swagger.json</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET http://127.0.0.1:8899/swagger.json | status=200 | len=82 | time=0.00s | body={&#34;swagger&#34;: &#34;2.0&#34;, &#34;info&#34;: {&#34;title&#34;: &#34;Acme API&#34;}, &#34;paths&#34;: {&#34;/api/v1/status&#34;: {}}}</span></dd>
+            <dt>Impact</dt><dd>The endpoint returns structured data without authentication.</dd>
+            <dt>Remediation</dt><dd>Require authentication and authorisation on every data endpoint.</dd>
+            <dt>Finding ID</dt><dd class="mono">0ef0a5a73add1a2c</dd>
+            <dt>Scan type</dt><dd>active</dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="response sets a cookie without cache-control: no-store http://127.0.0.1:8899/ web-cache-misconfiguration none set-cookie present; cache-control: &lt;absent&gt;">
+        <h3>Response sets a cookie without Cache-Control: no-store</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: medium</span>
+          <span>verification: indicator</span>
+          <span>check: web-cache-misconfiguration</span>
+<span class="mono">CWE-525</span><span>CVSS 4.3</span>          <span>module: vuln</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">Set-Cookie present; Cache-Control: &lt;absent&gt;</span></dd>
+            <dt>Impact</dt><dd>An intermediary cache may store a personalised response.</dd>
+            <dt>Remediation</dt><dd>Include every reflected header in the cache key, strip unkeyed headers at the edge and mark authenticated responses private or no-store.</dd>
+            <dt>Finding ID</dt><dd class="mono">319984b0ca4e3a01</dd>
+            <dt>Scan type</dt><dd>active</dd>
+            <dt>References</dt>
+            <dd><a href="https://portswigger.net/web-security/web-cache-poisoning" style="color:#7fd4ff">https://portswigger.net/web-security/web-cache-poisoning</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="sensitive developer comment (debug-comment) http://127.0.0.1:8899/ links none get http://127.0.0.1:8899/ | status=200 | len=485 | time=0.00s | body=&lt;!doctype html&gt; &lt;html lang=&#34;en&#34;&gt; &lt;head&gt;&lt;title&gt;acme portal&lt;/title&gt; &lt;script src=&#34;/static/app.js&#34;&gt;&lt;/script&gt; &lt;/head&gt; &lt;body&gt; &lt;h1&gt;acme portal&lt;/h1&gt; &lt;p&gt;welcome to the internal portal.&lt;/p&gt; &lt;a href=&#34;/api/v1/sta">
+        <h3>Sensitive developer comment (debug-comment)</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: medium</span>
+          <span>verification: indicator</span>
+          <span>check: links</span>
+<span class="mono">CWE-798</span>          <span>module: arsenal</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">GET http://127.0.0.1:8899/ | status=200 | len=485 | time=0.00s | body=&lt;!doctype html&gt; &lt;html lang=&#34;en&#34;&gt; &lt;head&gt;&lt;title&gt;Acme Portal&lt;/title&gt; &lt;script src=&#34;/static/app.js&#34;&gt;&lt;/script&gt; &lt;/head&gt; &lt;body&gt; &lt;h1&gt;Acme Portal&lt;/h1&gt; &lt;p&gt;Welcome to the internal portal.&lt;/p&gt; &lt;a href=&#34;/api/v1/sta</span></dd>
+            <dt>Impact</dt><dd>Client-visible content carries a secret or an internal reference.</dd>
+            <dt>Remediation</dt><dd>Move secrets server-side, rotate anything exposed and strip comments from production builds.</dd>
+            <dt>Finding ID</dt><dd class="mono">974983c3cecfbfeb</dd>
+            <dt>Scan type</dt><dd>active</dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="sensitive information in an html comment http://127.0.0.1:8899/ information-disclosure none todo: remove the staging database password before go-live">
+        <h3>Sensitive information in an HTML comment</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: medium</span>
+          <span>verification: indicator</span>
+          <span>check: information-disclosure</span>
+<span class="mono">CWE-200</span><span>CVSS 5.3</span>          <span>module: vuln</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">TODO: remove the staging database password before go-live</span></dd>
+            <dt>Impact</dt><dd>Developer notes can reveal internal paths, endpoints or credentials.</dd>
+            <dt>Remediation</dt><dd>Remove or genericise banner headers, disable debug mode in production, return uniform error pages and disable directory indexing.</dd>
+            <dt>Finding ID</dt><dd class="mono">03a5b5c97562eecd</dd>
+            <dt>Scan type</dt><dd>passive</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-project-top-ten/2017/A3_2017-Sensitive_Data_Exposure" style="color:#7fd4ff">https://owasp.org/www-project-top-ten/2017/A3_2017-Sensitive_Data_Exposure</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="session cookie &#39;phpsessid&#39; has no expiry http://127.0.0.1:8899/ session-configuration phpsessid set-cookie phpsessid: no max-age or expires attribute.">
+        <h3>Session cookie &#39;PHPSESSID&#39; has no expiry</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: medium</span>
+          <span>verification: indicator</span>
+          <span>check: session-configuration</span>
+<span class="mono">CWE-384</span><span>CVSS 4.3</span>          <span>module: vuln</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+<dt>Parameter</dt><dd class="mono">PHPSESSID</dd>            <dt>Evidence</dt><dd><span class="evidence mono">Set-Cookie PHPSESSID: no Max-Age or Expires attribute.</span></dd>
+            <dt>Impact</dt><dd>The session lives as long as the browser tab, so an unattended device keeps an authenticated session open.</dd>
+            <dt>Remediation</dt><dd>Issue a new session identifier at login, set an idle and absolute timeout, and never accept session identifiers from the query string.</dd>
+            <dt>Finding ID</dt><dd class="mono">b49237065c24bb08</dd>
+            <dt>Scan type</dt><dd>passive</dd>
+            <dt>References</dt>
+            <dd><a href="https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html" style="color:#7fd4ff">https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="weak hash algorithm (md5/sha1) (app.py:28) app.py:28 py-weak-hash none return hashlib.md5(path.encode()).hexdigest()">
+        <h3>Weak hash algorithm (MD5/SHA1) (app.py:28)</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: medium</span>
+          <span>verification: indicator</span>
+          <span>check: py-weak-hash</span>
+<span class="mono">CWE-327</span>          <span>module: code</span>
+          <span class="mono">STATIC app.py:28</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">return hashlib.md5(path.encode()).hexdigest()</span></dd>
+            <dt>Impact</dt><dd>Broken collision resistance; unsuitable for passwords or signatures.</dd>
+            <dt>Remediation</dt><dd>Use SHA-256 or better, and a password KDF for credentials.</dd>
+            <dt>Finding ID</dt><dd class="mono">bae9b647ae5536c3</dd>
+            <dt>Scan type</dt><dd>source</dd>
+            <dt>References</dt>
+            <dd><a href="https://cwe.mitre.org/data/definitions/327.html" style="color:#7fd4ff">https://cwe.mitre.org/data/definitions/327.html</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="low"
+               data-text="dom sink &#39;element.innerhtml assignment&#39; found in app.js http://127.0.0.1:8899/static/app.js dom-xss-sinks none pattern &#39;\\.innerhtml\\s*=&#39; matched; attacker-controlled sources in the same file: location.hash">
+        <h3>DOM sink &#39;element.innerHTML assignment&#39; found in app.js</h3>
+        <div class="row">
+          <span class="sev low">low</span>
+          <span>confidence: low</span>
+          <span>verification: indicator</span>
+          <span>check: dom-xss-sinks</span>
+<span class="mono">CWE-79</span><span>CVSS 3.1</span>          <span>module: vuln</span>
+          <span class="mono">GET http://127.0.0.1:8899/static/app.js</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">Pattern &#39;\\.innerHTML\\s*=&#39; matched; attacker-controlled sources in the same file: location.hash</span></dd>
+            <dt>Impact</dt><dd>If untrusted data reaches this sink, the browser executes it as HTML or script. Presence of a sink alone is not proof of exploitability.</dd>
+            <dt>Remediation</dt><dd>Prefer textContent over innerHTML, sanitise any HTML fragment with a maintained library, and avoid eval and string-based timers.</dd>
+            <dt>Finding ID</dt><dd class="mono">f85c7de4784ed1ee</dd>
+            <dt>Scan type</dt><dd>passive</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-community/attacks/DOM_Based_XSS" style="color:#7fd4ff">https://owasp.org/www-community/attacks/DOM_Based_XSS</a></dd>
+          </dl>
+        </details>
+      </article>
+      <article class="finding" data-severity="info"
+               data-text="missing permissions-policy header http://127.0.0.1:8899/ security-headers none no permissions-policy (or feature-policy) header in the response.">
+        <h3>Missing Permissions-Policy header</h3>
+        <div class="row">
+          <span class="sev info">info</span>
+          <span>confidence: certain</span>
+          <span>verification: confirmed</span>
+          <span>check: security-headers</span>
+<span class="mono">CWE-693</span><span>CVSS 3.7</span>          <span>module: vuln</span>
+<span>status: 200</span>          <span class="mono">GET http://127.0.0.1:8899/</span>
+        </div>
+        <details>
+          <summary class="muted" style="cursor:pointer">Evidence, impact and remediation</summary>
+          <dl style="margin-top:10px">
+            <dt>Evidence</dt><dd><span class="evidence mono">No Permissions-Policy (or Feature-Policy) header in the response.</span></dd>
+            <dt>Impact</dt><dd>Browser features such as camera, microphone and geolocation stay enabled for embedded content.</dd>
+            <dt>Remediation</dt><dd>Set Strict-Transport-Security, Content-Security-Policy, X-Content-Type-Options: nosniff, X-Frame-Options (or CSP frame-ancestors), Referrer-Policy and Permissions-Policy at the edge or application layer.</dd>
+            <dt>Finding ID</dt><dd class="mono">43db5c5eb4d15e68</dd>
+            <dt>Scan type</dt><dd>passive</dd>
+            <dt>References</dt>
+            <dd><a href="https://owasp.org/www-project-secure-headers/" style="color:#7fd4ff">https://owasp.org/www-project-secure-headers/</a><br><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers" style="color:#7fd4ff">https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers</a></dd>
+          </dl>
+        </details>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>Observations</h2>
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin:0 0 10px; font-size:14.5px">Sensitive file observations (8)</h3>
+      <table>
+        <thead><tr><th>Label</th><th>Status</th><th>Detail</th><th>Severity</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="mono">/.env</td>
+            <td>accessible</td>
+            <td class="muted">HTTP 200, 173 bytes, text/plain; charset=utf-8</td>
+            <td class="sev critical">critical</td>
+          </tr>
+          <tr>
+            <td class="mono">/.git/config</td>
+            <td>accessible</td>
+            <td class="muted">HTTP 200, 94 bytes, text/plain; charset=utf-8</td>
+            <td class="sev high">high</td>
+          </tr>
+          <tr>
+            <td class="mono">/phpinfo.php</td>
+            <td>accessible</td>
+            <td class="muted">HTTP 200, 52 bytes, text/html; charset=utf-8</td>
+            <td class="sev high">high</td>
+          </tr>
+          <tr>
+            <td class="mono">/swagger.json</td>
+            <td>accessible</td>
+            <td class="muted">HTTP 200, 82 bytes, application/json; charset=utf-8</td>
+            <td class="sev low">low</td>
+          </tr>
+          <tr>
+            <td class="mono">/.env</td>
+            <td>accessible</td>
+            <td class="muted">HTTP 200, 173 bytes, text/plain; charset=utf-8</td>
+            <td class="sev critical">critical</td>
+          </tr>
+          <tr>
+            <td class="mono">/.git/config</td>
+            <td>accessible</td>
+            <td class="muted">HTTP 200, 94 bytes, text/plain; charset=utf-8</td>
+            <td class="sev high">high</td>
+          </tr>
+          <tr>
+            <td class="mono">/phpinfo.php</td>
+            <td>accessible</td>
+            <td class="muted">HTTP 200, 52 bytes, text/html; charset=utf-8</td>
+            <td class="sev high">high</td>
+          </tr>
+          <tr>
+            <td class="mono">/swagger.json</td>
+            <td>accessible</td>
+            <td class="muted">HTTP 200, 82 bytes, application/json; charset=utf-8</td>
+            <td class="sev low">low</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin:0 0 10px; font-size:14.5px">Directory observations (2)</h3>
+      <table>
+        <thead><tr><th>Label</th><th>Status</th><th>Detail</th><th>Severity</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="mono">/debug</td>
+            <td>discovered</td>
+            <td class="muted">HTTP 200, 151 bytes, text/html; charset=utf-8</td>
+            <td class="sev info">info</td>
+          </tr>
+          <tr>
+            <td class="mono">/debug</td>
+            <td>discovered</td>
+            <td class="muted">HTTP 200, 151 bytes, text/html; charset=utf-8</td>
+            <td class="sev info">info</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin:0 0 10px; font-size:14.5px">Open ports (2)</h3>
+      <table>
+        <thead><tr><th>Label</th><th>Status</th><th>Detail</th><th>Severity</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="mono">8899</td>
+            <td>open</td>
+            <td class="muted">unknown (4.1 ms)</td>
+            <td class="sev info">info</td>
+          </tr>
+          <tr>
+            <td class="mono">8899</td>
+            <td>open</td>
+            <td class="muted">unknown (4.1 ms)</td>
+            <td class="sev info">info</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin:0 0 10px; font-size:14.5px">Technology and TLS (4)</h3>
+      <table>
+        <thead><tr><th>Label</th><th>Status</th><th>Detail</th><th>Severity</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="mono">PHP</td>
+            <td>language</td>
+            <td class="muted">version 7.4.3; header x-powered-by: PHP/7.4.3</td>
+            <td class="sev info">info</td>
+          </tr>
+          <tr>
+            <td class="mono">nginx</td>
+            <td>web-server</td>
+            <td class="muted">version 1.18.0; header server: nginx/1.18.0</td>
+            <td class="sev info">info</td>
+          </tr>
+          <tr>
+            <td class="mono">PHP</td>
+            <td>language</td>
+            <td class="muted">version 7.4.3; header x-powered-by: PHP/7.4.3</td>
+            <td class="sev info">info</td>
+          </tr>
+          <tr>
+            <td class="mono">nginx</td>
+            <td>web-server</td>
+            <td class="muted">version 1.18.0; header server: nginx/1.18.0</td>
+            <td class="sev info">info</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin:0 0 10px; font-size:14.5px">Crawl summary (2)</h3>
+      <table>
+        <thead><tr><th>Label</th><th>Status</th><th>Detail</th><th>Severity</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="mono">pages</td>
+            <td>crawled</td>
+            <td class="muted">1 page(s), 1 script(s), 1 form(s), 2 parameter(s)</td>
+            <td class="sev info">info</td>
+          </tr>
+          <tr>
+            <td class="mono">pages</td>
+            <td>crawled</td>
+            <td class="muted">1 page(s), 1 script(s), 1 form(s), 2 parameter(s)</td>
+            <td class="sev info">info</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin:0 0 10px; font-size:14.5px">Module summaries (2)</h3>
+      <table>
+        <thead><tr><th>Label</th><th>Status</th><th>Detail</th><th>Severity</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="mono">highest severity</td>
+            <td>high</td>
+            <td class="muted">20 finding(s) from 47 checks</td>
+            <td class="sev high">high</td>
+          </tr>
+          <tr>
+            <td class="mono">highest severity</td>
+            <td>high</td>
+            <td class="muted">20 finding(s) from 47 checks</td>
+            <td class="sev high">high</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Scan notes</h2>
+    <div class="card">
+      <ul style="margin:0; padding-left:18px">
+<li class="muted">1 of 1 ports open on 127.0.0.1 (profiles available: db, mail, remote, top100, top20, web).</li><li class="muted">Target is an IP address; DNS enumeration skipped.</li><li class="muted">origin: target is an IP address, there is no hostname to resolve</li><li class="muted">182 paths probed, 4 accessible, 0 protected, 4 finding(s).</li><li class="muted">105 candidates probed, 1 path(s) observed, 0 finding(s).</li><li class="muted">parameter discovery found no additional accepted parameter</li><li class="muted">178 parameter names tested, 0 accepted by the application.</li><li class="muted">tech: detected technologies (PHP, nginx) have no probe set</li><li class="muted">47 checks executed, 20 finding(s).</li><li class="muted">Arsenal: 36 additional payload(s) confirmed the same endpoints.</li><li class="muted">Arsenal: 1548 probes executed, 52 confirmed hit(s).</li><li class="muted">1 file(s) analysed, 0 skipped (size or access), 5 rule hit(s) from 34 rules.</li><li class="muted">5 dependency declaration(s) parsed from requirements.txt, package.json; 6 advisory match(es).</li>      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <p><strong>ZeroSpecter 2.0.0</strong> &middot; generated 2026-10-31 18:47:12 UTC &middot; schema 1.0</p>
+    <p>Developed by <a href="https://github.com/AlmunharifHamoudi/" style="color:#7fd4ff">@VlP_12</a>
+       &middot; <a href="https://github.com/AlmunharifHamoudi/" style="color:#7fd4ff">https://github.com/AlmunharifHamoudi/</a></p>
+    <p>This report documents observations made during an authorised assessment. Findings marked with low confidence
+       require manual verification before they are treated as confirmed vulnerabilities. Secret values are redacted
+       automatically; no file contents or credentials are reproduced here.</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var search = document.getElementById('search');
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip[data-sev]'));
+  var findings = Array.prototype.slice.call(document.querySelectorAll('.finding'));
+  var toggle = document.getElementById('toggle-all');
+  var expanded = false;
+
+  function active() {
+    var set = new Set();
+    chips.forEach(function (c) { if (c.classList.contains('on')) set.add(c.dataset.sev); });
+    return set;
+  }
+
+  function apply() {
+    var q = (search.value || '').toLowerCase().trim();
+    var sev = active();
+    findings.forEach(function (el) {
+      var okSev = sev.size === 0 || sev.has(el.dataset.severity);
+      var okText = !q || (el.dataset.text || '').indexOf(q) !== -1;
+      el.style.display = (okSev && okText) ? '' : 'none';
+    });
+  }
+
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      chip.classList.toggle('on');
+      apply();
+    });
+  });
+  search.addEventListener('input', apply);
+
+  if (toggle) {
+    toggle.addEventListener('click', function () {
+      expanded = !expanded;
+      document.querySelectorAll('.finding details').forEach(function (d) { d.open = expanded; });
+      toggle.textContent = expanded ? 'collapse all' : 'expand all';
+      toggle.classList.toggle('on', expanded);
+    });
+  }
+})();
+</script>
+</body>
+</html>
