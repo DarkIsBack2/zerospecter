@@ -1306,4 +1306,6 @@ Maintained by **Dark ([@V_II_E](https://t.me/V_II_E))** · built on ZeroSpecter 
 
 Bugs, false positives and pull requests are welcome.
 
+Portfolio: <https://darkisback2.github.io/>
+
 </div>
