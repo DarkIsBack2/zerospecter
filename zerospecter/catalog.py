@@ -227,6 +227,16 @@ CHECK_INFO: dict[str, CheckInfo] = {
         "CWE-284", 8.1, ACTIVE, IMPACT_LOW, "authorisation",
         "Protected paths reachable through alternative encodings or spoofed address headers.",
     ),
+    "javascript-secrets": CheckInfo(
+        "CWE-798", 7.5, PASSIVE, IMPACT_NONE, "exposure",
+        "Credentials, API keys and high-entropy secrets served in client-side JavaScript "
+        "(values masked in the report).",
+    ),
+    "yaml-templates": CheckInfo(
+        "CWE-693", 3.1, ACTIVE, IMPACT_LOW, "general",
+        "Requests described by YAML templates in templates/ or --templates-dir whose matchers "
+        "agree with the response.",
+    ),
     "subdomain-takeover": CheckInfo(
         "CWE-350", 8.1, PASSIVE, IMPACT_NONE, "exposure",
         "CNAME records pointing at third-party services whose resource may be unclaimed.",

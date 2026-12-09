@@ -328,9 +328,10 @@
   {% endif %}
 
   <footer>
-    <p><strong>ZeroSpecter {{ report.version }}</strong> &middot; generated {{ generated_at }} &middot; schema {{ report.schema_version }}</p>
-    <p>Developed by <a href="{{ developer_github }}" style="color:#7fd4ff">{{ developer_telegram }}</a>
-       &middot; <a href="{{ developer_github }}" style="color:#7fd4ff">{{ developer_github }}</a></p>
+    <p><strong>ZeroSpecter {{ report.version }}</strong> &middot; {{ maintainer }} &middot; generated {{ generated_at }} &middot; schema {{ report.schema_version }}</p>
+    <p>Maintained by <strong>{{ maintainer }}</strong> &middot; built on ZeroSpecter by
+       <a href="{{ upstream_github }}" style="color:#7fd4ff">{{ upstream_author }}</a>
+       &middot; <a href="{{ upstream_github }}" style="color:#7fd4ff">{{ upstream_github }}</a> (MIT)</p>
     <p>This report documents observations made during an authorised assessment. Findings marked with low confidence
        require manual verification before they are treated as confirmed vulnerabilities. Secret values are redacted
        automatically; no file contents or credentials are reproduced here.</p>

@@ -85,6 +85,7 @@ class WebSecurityModule(BaseModule):
             max_blind_params=ctx.options.max_blind_params,
             active_forms=ctx.options.active_forms,
             concurrency=ctx.options.threads,
+            extra={"template_dirs": list(ctx.options.templates_dirs)},
         )
 
         registry = load_checks()

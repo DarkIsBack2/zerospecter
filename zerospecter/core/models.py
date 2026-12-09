@@ -95,6 +95,8 @@ class ScanStats(BaseModel):
     rate_limited: int = 0
     #: Responses the target answered with 4xx/5xx (not a network failure).
     refused: int = 0
+    #: Responses served from the per-run cache instead of the network.
+    cached: int = 0
     bytes_received: int = 0
     tasks_completed: int = 0
     tasks_total: int = 0
@@ -105,6 +107,7 @@ class ScanStats(BaseModel):
         self.retries += other.retries
         self.timeouts += other.timeouts
         self.refused += other.refused
+        self.cached += other.cached
         self.errors += other.errors
         self.rate_limited += other.rate_limited
         self.bytes_received += other.bytes_received

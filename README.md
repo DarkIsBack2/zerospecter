@@ -8,7 +8,7 @@
 1 390 catalogued probes · 28 sections · 49 checks · 10 modules · optional headless-Chromium rendering · one command.
 
 [![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-2.4.3-6f42c1)](https://github.com/AlmunharifHamoudi/)
+[![Version](https://img.shields.io/badge/version-2.5.0-6f42c1)](https://github.com/AlmunharifHamoudi/)
 [![Probes](https://img.shields.io/badge/probes-1%20390-ff6b6b)](zerospecter/arsenal/catalog.py)
 [![Checks](https://img.shields.io/badge/checks-49-0aa1dd)](COVERAGE.md)
 [![Tests](https://img.shields.io/badge/tests-380%20passing-2ea043)](tests/)
@@ -119,6 +119,21 @@ playwright install chromium
 
 ---
 
+## ⚡ Speed
+
+- **One request per URL.** Every GET and HEAD is remembered for the run, keyed by
+  method, canonical URL, body and the headers that change the answer (Origin,
+  X-Forwarded-Host, cookies). Parameter order and host case do not create a second
+  entry. A login invalidates the cache, POST is never cached, and errors are never
+  cached. On the lab fixture this cut a full `-m vuln` run from 1,689 requests to
+  1,022 for the same findings.
+- **Probe families the fingerprint rules out are skipped** by the tech module: a
+  probe set only runs for technologies actually detected on the target.
+- **The summary is built for a phone.** Every finding prints as one short line -
+  severity, path, what it means - and the block opens with the three findings
+  worth reading first. Nothing is laid out in fixed-width columns, so it wraps
+  instead of running off the screen.
+
 ## 🔁 When the network is bad
 
 A run reports three different things, because they mean different things:
@@ -140,6 +155,60 @@ clean stretch.
 Defaults are 20 requests in flight on a desktop and 4 on Termux, with a per-host
 cap (30, or 6 on a phone), because a mobile radio and a public demo site both
 punish parallelism. `--threads`, `--rate` and `--connect-timeout` override them.
+
+## 🧩 Your own checks: YAML templates
+
+Drop a YAML file into `templates/` (or point `--templates-dir` at a folder) and it
+runs with the rest, no Python involved. One request per template, then matchers:
+
+```yaml
+id: debug-endpoint-exposed          # unique; appears in the finding evidence
+info:
+  name: Debug endpoint leaking environment details
+  severity: high                    # info, low, medium, high, critical
+  description: A debug page is served that names environment variables.
+  remediation: Disable debug output in production.
+  references: [https://owasp.org/www-project-top-ten/]
+  cwe: CWE-215
+request:
+  method: GET                       # GET, HEAD, POST, PUT, PATCH, OPTIONS
+  path: /debug                      # relative to the target, or {{BaseURL}}/debug
+  headers: {X-Test: "1"}            # optional
+  body: null                        # optional, for POST/PUT/PATCH
+matchers:                           # every matcher must agree (see matchers_condition)
+  - type: status                    # exact status code
+    value: 200
+  - type: word                      # substring, case-insensitive
+    part: body                      # body (default) or location
+    value: "Traceback (most recent call last)"
+  - type: regex                     # regular expression, case-insensitive
+    part: body
+    value: "at [\\w.$]+\\([\\w.]+\\.java:\\d+\\)"
+  - type: header                    # header must contain the value
+    name: server
+    value: nginx
+matchers_condition: and             # and (default) or or
+```
+
+Four working examples ship in `templates/`, one per matcher type:
+`status-matcher.yaml`, `word-matcher.yaml`, `regex-matcher.yaml`,
+`header-matcher.yaml`. A file that cannot be parsed is skipped and named in the
+run notes; it never takes the scan down. Templates can only describe a request
+and its expected answer, so a downloaded template cannot do anything the scanner
+would not already do, and every request still goes through the scope check.
+
+## 🔑 Secrets in JavaScript
+
+`javascript-secrets` reads every script the crawler found, plus inline scripts in
+the pages it already downloaded, and matches real credential shapes: AWS access
+and secret keys, Google API keys, Stripe live and test keys, Slack tokens and
+webhooks, GitHub and GitLab tokens, JWTs, private key blocks, Firebase database
+URLs, Twilio, SendGrid, Mailgun, Heroku and npm tokens. A high-entropy string
+next to a key-like name is flagged too.
+
+Values are masked before they reach the report - first and last four characters
+only - so a report can be shared without becoming the leak. Severity follows what
+the key unlocks: a live cloud key is high, a public Firebase or Maps key is info.
 
 ## 📂 Where the results go
 
@@ -1233,7 +1302,7 @@ Released under the **MIT Licence** — see [LICENSE](LICENSE).
 
 <div align="center">
 
-Developed by **[@VlP_12](https://t.me/VlP_12)** · GitHub **[AlmunharifHamoudi](https://github.com/AlmunharifHamoudi/)**
+Maintained by **Dark ([@V_II_E](https://t.me/V_II_E))** · built on ZeroSpecter by **[@VlP_12](https://t.me/VlP_12)** · upstream **[AlmunharifHamoudi](https://github.com/AlmunharifHamoudi/)**
 
 Bugs, false positives and pull requests are welcome.
 

@@ -132,6 +132,9 @@ class ScanState:
     def record_retry(self) -> None:
         self.stats.retries += 1
 
+    def record_cached(self) -> None:
+        self.stats.cached += 1
+
     def record_refused(self) -> None:
         """The target answered, with a 4xx or 5xx. Not a network problem."""
         self.stats.refused += 1

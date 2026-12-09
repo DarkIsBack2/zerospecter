@@ -119,6 +119,8 @@ class AsyncHttpClient:
         self.cancel = cancel or CancellationToken()
         self.deduper = ResponseDeduper()
         self.gate = AdaptiveGate(self.config.max_concurrency)
+        self.cache = ResponseCache()
+        self._generation = 0
         #: Human-readable record of every automatic slowdown, for the run notes.
         self.adaptations: list[str] = []
         self._session: aiohttp.ClientSession | None = None
@@ -198,6 +200,7 @@ class AsyncHttpClient:
         """Merge headers into the session defaults (used after a login)."""
         if not headers:
             return
+        self._generation += 1  # a login changes what every page returns
         self.config.extra_headers.update(headers)
         if self._session is not None and not self._session.closed:
             self._session.headers.update(headers)
@@ -207,6 +210,7 @@ class AsyncHttpClient:
         session = self._session
         if session is None or session.closed or not cookies:
             return
+        self._generation += 1
         try:
             from yarl import URL
 
@@ -247,6 +251,15 @@ class AsyncHttpClient:
                     level="warning",
                 )
             return HttpResult(url=url, error=f"blocked by scope: {decision.reason}", error_kind="scope")
+
+        cache_key = ""
+        if method in ("GET", "HEAD"):
+            cache_key = ResponseCache.key(method, url, data, self._generation, headers)
+            cached = self.cache.get(cache_key)
+            if cached is not None:
+                if self.state is not None:
+                    self.state.record_cached()
+                return cached
 
         chain: list[str] = []
         collected_cookies: dict[str, str] = {}
@@ -306,6 +319,8 @@ class AsyncHttpClient:
         result.url = url
         result.final_url = chain[-1] if chain else url
         result.redirect_chain = chain if len(chain) > 1 else []
+        if cache_key:
+            self.cache.put(cache_key, result)
         return result
 
     async def get(self, url: str, **kwargs: Any) -> HttpResult:
@@ -462,6 +477,85 @@ class AsyncHttpClient:
             self.state.record_refused()
         elif result.status and result.status not in RETRY_STATUS:
             self.limiter.record_success()
+
+
+class ResponseCache:
+    """Per-run memory of what the target already said.
+
+    Checks overlap heavily: the crawl fetches a page, then a dozen checks ask for
+    it again, then the form checks ask once more. Every one of those is a request
+    the target did not need to serve. Only GET and HEAD are cached, never POST,
+    and the session generation is part of the key so a login invalidates it.
+    """
+
+    def __init__(self, max_entries: int = 3000, max_bytes: int = 48 * 1024 * 1024) -> None:
+        self.max_entries = max_entries
+        self.max_bytes = max_bytes
+        self._store: dict[str, HttpResult] = {}
+        self._bytes = 0
+        self.hits = 0
+
+    @staticmethod
+    def key(
+        method: str,
+        url: str,
+        data: Any,
+        generation: int,
+        headers: dict[str, str] | None = None,
+    ) -> str:
+        """Method, canonical URL, body and headers.
+
+        Parameter order and host case do not matter. Headers do: a request with
+        an Origin or X-Forwarded-Host header is a different question and must not
+        be answered from the plain page's cache entry.
+        """
+        from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+        parts = urlsplit(url)
+        query = urlencode(sorted(parse_qsl(parts.query, keep_blank_values=True)))
+        canonical = urlunsplit(
+            (
+                parts.scheme.lower(),
+                (parts.netloc or "").lower(),
+                parts.path or "/",
+                query,
+                "",
+            )
+        )
+        body = ""
+        if data is not None:
+            body = data if isinstance(data, str) else repr(data)
+        header_part = ""
+        if headers:
+            header_part = ";".join(
+                f"{str(name).lower()}={value}" for name, value in sorted(headers.items())
+            )
+        return (
+            f"{method.upper()} {canonical} {hash(body) & 0xFFFFFFFF} "
+            f"{hash(header_part) & 0xFFFFFFFF} {generation}"
+        )
+
+    def get(self, key: str) -> HttpResult | None:
+        cached = self._store.get(key)
+        if cached is None:
+            return None
+        self.hits += 1
+        return cached.model_copy(deep=True)
+
+    def put(self, key: str, result: HttpResult) -> None:
+        if result.error or not result.status or result.status >= 500:
+            return
+        if len(self._store) >= self.max_entries:
+            return
+        size = len(result.body or "") + 512
+        if self._bytes + size > self.max_bytes:
+            return
+        self._store[key] = result.model_copy(deep=True)
+        self._bytes += size
+
+    def clear(self) -> None:
+        self._store.clear()
+        self._bytes = 0
 
 
 class AdaptiveGate:

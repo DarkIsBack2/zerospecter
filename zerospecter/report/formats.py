@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 from ..core.models import ScanReport
 from ..core.redaction import redact
 import json
-from .. import DEVELOPER_GITHUB, DEVELOPER_TELEGRAM
+from .. import MAINTAINER, MAINTAINER_TELEGRAM, UPSTREAM_AUTHOR, UPSTREAM_GITHUB
 from ..core.models import utcnow
 import csv
 import io
@@ -108,9 +108,15 @@ class JsonReportGenerator(BaseReportGenerator):
             "version": report.version,
             "schema_version": report.schema_version,
             "generated_at": utcnow().isoformat(),
-            "developer": {
-                "telegram": DEVELOPER_TELEGRAM,
-                "github": DEVELOPER_GITHUB,
+            "maintainer": {
+                "name": MAINTAINER,
+                "telegram": MAINTAINER_TELEGRAM,
+            },
+            "upstream": {
+                "based_on": "ZeroSpecter",
+                "author": UPSTREAM_AUTHOR,
+                "github": UPSTREAM_GITHUB,
+                "license": "MIT",
             },
             "summary": {
                 "target": report.target,
@@ -278,11 +284,12 @@ class SarifReportGenerator(BaseReportGenerator):
                         "driver": {
                             "name": "ZeroSpecter",
                             "version": report.version,
-                            "informationUri": DEVELOPER_GITHUB,
+                            "informationUri": UPSTREAM_GITHUB,
                             "organization": "ZeroSpecter",
                             "properties": {
-                                "telegram": DEVELOPER_TELEGRAM,
-                                "github": DEVELOPER_GITHUB,
+                                "maintainer": MAINTAINER,
+                                "upstreamAuthor": UPSTREAM_AUTHOR,
+                                "upstreamGithub": UPSTREAM_GITHUB,
                             },
                             "rules": list(rules.values()),
                         }
@@ -407,8 +414,10 @@ class HtmlReportGenerator(BaseReportGenerator):
             "skipped": [entry for entry in report.coverage if entry.reason],
             "cwe_count": len({finding.cwe for finding in report.findings if finding.cwe}),
             "severity_enum": Severity,
-            "developer_telegram": DEVELOPER_TELEGRAM,
-            "developer_github": DEVELOPER_GITHUB,
+            "maintainer": MAINTAINER,
+            "maintainer_telegram": MAINTAINER_TELEGRAM,
+            "upstream_author": UPSTREAM_AUTHOR,
+            "upstream_github": UPSTREAM_GITHUB,
         }
 
     def render(self) -> str:

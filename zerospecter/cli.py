@@ -24,7 +24,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
-from . import DEVELOPER_GITHUB, DEVELOPER_TELEGRAM, __version__
+from . import MAINTAINER, UPSTREAM_GITHUB, UPSTREAM_AUTHOR, __version__
 from .config import ensure_dirs, load_settings, write_default_config
 from .core.auth import AuthError, AuthProfile, resolve_auth
 from .core.login import LoginError
@@ -307,6 +307,10 @@ def scan(
     wordlist_tier: str | None = typer.Option(None, "--wordlist-tier", help="small | medium | large."),
     threads: int | None = typer.Option(None, "--threads", min=1, max=200, help="Concurrency."),
     timeout: float | None = typer.Option(None, "--timeout", min=0.5, max=120, help="Per-request timeout in seconds."),
+    templates_dir: list[str] = typer.Option(
+        [], "--templates-dir",
+        help="Directory of extra YAML check templates (repeatable). Shipped templates always load.",
+    ),
     connect_timeout: float | None = typer.Option(
         None, "--connect-timeout", min=1.0, max=60,
         help="Seconds allowed for the TCP/TLS connect. Raise it on a slow mobile link (default 5).",
@@ -367,7 +371,10 @@ def scan(
 
     if version:
         console.print(f"ZeroSpecter {__version__}")
-        console.print(f"developer  {DEVELOPER_TELEGRAM}  ·  {DEVELOPER_GITHUB}", style=MUTED)
+        console.print(f"maintainer  {MAINTAINER}", style=MUTED)
+        console.print(
+            f"based on ZeroSpecter by {UPSTREAM_AUTHOR}  ·  {UPSTREAM_GITHUB}", style=MUTED
+        )
         raise typer.Exit(EXIT_OK)
     if list_checks:
         _print_checks(console)
@@ -413,6 +420,7 @@ def scan(
         "threads": threads,
         "timeout": timeout,
         "connect_timeout": connect_timeout,
+        "templates_dirs": list(templates_dir) or None,
         "rate": rate,
         "depth": depth,
         "ports": ports,

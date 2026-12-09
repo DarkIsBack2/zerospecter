@@ -495,6 +495,7 @@ class ScanOptions(BaseModel):
     blind_delay: float = 2.0
     max_blind_params: int = 2
     arsenal_profile: str = "normal"
+    templates_dirs: list[str] = Field(default_factory=list)
     arsenal_sections: list[str] = Field(default_factory=list)
     live_stream: bool = False
     open_report: bool = True

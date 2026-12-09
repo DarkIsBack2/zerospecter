@@ -2,7 +2,7 @@
 
 _Generated from the live catalog by `tools/maintenance.py`._
 
-ZeroSpecter runs **49 web checks** across **10 modules**. This page states exactly what each one verifies, and what it does not.
+ZeroSpecter runs **51 web checks** across **10 modules**. This page states exactly what each one verifies, and what it does not.
 
 ## Modules
 
@@ -43,9 +43,11 @@ ZeroSpecter runs **49 web checks** across **10 modules**. This page states exact
 | `api-exposure` | low | CWE-200 | 3.7 | active | Swagger/OpenAPI documents and a live GraphQL endpoint. |
 | `api-inventory` | info | CWE-1059 | 3.1 | active | Multiple API versions reachable at once (inventory management). |
 | `graphql-security` | medium | CWE-200 | 4.3 | active | GraphQL introspection, field suggestions and unbounded query depth. |
+| `javascript-secrets` | high | CWE-798 | 7.5 | passive | Credentials, API keys and high-entropy secrets served in client-side JavaScript (values masked in the report). |
 | `subdomain-takeover` | high | CWE-350 | 8.1 | passive | CNAME records pointing at third-party services whose resource may be unclaimed. |
 | `template-probes` | medium | CWE-200 | 5.3 | passive | 1028 bundled probes for product consoles, default pages, backups, logs and diagnostic endpoints, each with its own signature. |
 | `websocket-endpoints` | low | CWE-1385 | 3.1 | passive | WebSocket endpoints referenced by the client, with no visible transport protection. |
+| `yaml-templates` | info | CWE-693 | 3.1 | active | Requests described by YAML templates in templates/ or --templates-dir whose matchers agree with the response. |
 | `command-injection` | critical | CWE-78 | 8.1 | active | A sleep command in a parameter delays the response (time-based OS command injection). |
 | `crlf-injection` | high | CWE-113 | 7.3 | active | CR/LF sequences reach the response header parser (response splitting). |
 | `dom-xss-execution` | high | CWE-79 | 6.1 | active | A payload placed in a rendered endpoint's parameter or fragment is executed by the page's own JavaScript (headless browser, opt-in via --js-probe). |

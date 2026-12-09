@@ -1,0 +1,17 @@
+# A word matcher: a string that must (or must not) appear in the response.
+id: debug-endpoint-exposed
+info:
+  name: Debug endpoint leaking environment details
+  severity: high
+  description: A debug page is served that names environment variables or a stack trace.
+  remediation: Disable debug output in production.
+  cwe: CWE-215
+request:
+  method: GET
+  path: /debug
+matchers:
+  - type: status
+    value: 200
+  - type: word
+    part: body
+    value: "Traceback (most recent call last)"

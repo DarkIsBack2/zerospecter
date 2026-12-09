@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import pytest
 from typer.testing import CliRunner
+from zerospecter import MAINTAINER, UPSTREAM_AUTHOR, UPSTREAM_GITHUB
 from zerospecter.cli import app
 import io
 import os
@@ -377,17 +378,19 @@ def test_reports_carry_the_credits(sample_report, tmp_path):
     paths = generate_reports(sample_report, tmp_path)
 
     payload = json.loads(paths["json"].read_text(encoding="utf-8"))
-    assert payload["developer"]["telegram"] == DEVELOPER_TELEGRAM
-    assert payload["developer"]["github"] == DEVELOPER_GITHUB
+    # The maintainer is this build's identity; the upstream author stays credited.
+    assert payload["maintainer"]["name"] == MAINTAINER
+    assert payload["upstream"]["author"] == UPSTREAM_AUTHOR
+    assert payload["upstream"]["license"] == "MIT"
 
     sarif = json.loads(paths["sarif"].read_text(encoding="utf-8"))
     driver = sarif["runs"][0]["tool"]["driver"]
-    assert driver["informationUri"] == DEVELOPER_GITHUB
-    assert driver["properties"]["telegram"] == DEVELOPER_TELEGRAM
+    assert driver["informationUri"] == UPSTREAM_GITHUB
+    assert driver["properties"]["upstreamAuthor"] == UPSTREAM_AUTHOR
 
     html = paths["html"].read_text(encoding="utf-8")
-    assert DEVELOPER_TELEGRAM in html
-    assert DEVELOPER_GITHUB in html
+    assert MAINTAINER in html
+    assert UPSTREAM_AUTHOR in html
 
 
 # -------------------------------------------------------------------------

@@ -1,0 +1,15 @@
+# A header matcher: the response header says what the answer is.
+id: server-version-disclosed
+info:
+  name: Server version disclosed in a response header
+  severity: low
+  description: The Server header names an exact version, which narrows the exploit search.
+  remediation: Send a generic Server header, or none.
+  cwe: CWE-200
+request:
+  method: GET
+  path: /
+matchers:
+  - type: header
+    name: server
+    value: "/"

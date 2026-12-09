@@ -1,0 +1,21 @@
+# A status matcher: the answer's status code is the whole signal.
+id: admin-panel-reachable
+info:
+  name: Administrative interface reachable without authentication
+  severity: medium
+  description: >
+    The path answered 200 with an admin-looking body, so the interface is served
+    to anyone who asks. Whether it then asks for a password is a separate check.
+  remediation: Put the interface behind authentication at the edge, or restrict it by source address.
+  references:
+    - https://owasp.org/www-project-top-ten/
+  cwe: CWE-284
+request:
+  method: GET
+  path: /admin
+matchers:
+  - type: status
+    value: 200
+  - type: word
+    part: body
+    value: admin

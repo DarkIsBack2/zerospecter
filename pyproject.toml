@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zerospecter"
-version = "2.4.3"
+version = "2.5.0"
 description = "ZeroSpecter - asynchronous, scope-aware security assessment with a 1 390-probe arsenal and opt-in JavaScript rendering"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -52,6 +52,7 @@ zerospecter = [
     "data/*.json",
     "data/wordlists/*.txt",
     "report/templates/*.j2",
+    "templates/*.yaml",
 ]
 
 [tool.pytest.ini_options]

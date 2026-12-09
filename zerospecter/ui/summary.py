@@ -80,6 +80,24 @@ def _delivery_line(report: ScanReport) -> Text:
         text.append(" (nothing lost)", style=MUTED)
     if stats.retries:
         text.append(f"   retries {stats.retries:,}", style=MUTED)
+    if stats.cached:
+        text.append(f"   from cache {stats.cached:,}", style=MUTED)
+    return text
+
+
+def _sentence(finding, base: str) -> Text:
+    """One finding, one line: severity, where, and what it means."""
+    path = finding.endpoint.replace(base.rstrip("/"), "") or "/"
+    meaning = (finding.impact or "").strip().split(". ")[0].rstrip(".")
+    if len(meaning) > 110:
+        meaning = meaning[:109].rstrip() + "…"
+    text = Text()
+    text.append(f"{finding.severity.value.upper():<8}", style=f"bold {severity_color(finding.severity)}")
+    text.append(f"{path[:46]}", style=CYAN)
+    text.append("  ")
+    text.append(finding.title, style=f"bold {WHITE}")
+    if meaning:
+        text.append(f" - {meaning}", style=MUTED)
     return text
 
 
@@ -97,22 +115,6 @@ def summary_panel(report: ScanReport) -> Panel:
     else:
         header.append("interrupted - partial results", style="#ff7a45")
 
-    findings = Table(box=None, expand=True, pad_edge=False, show_header=True, header_style=MUTED)
-    findings.add_column("sev", width=8, no_wrap=True)
-    findings.add_column("check", width=20, no_wrap=True)
-    findings.add_column("finding", ratio=3, overflow="fold")
-    findings.add_column("endpoint", ratio=2, overflow="fold")
-    shown = report.sorted_findings()[:MAX_SUMMARY_FINDINGS]
-    for finding in shown:
-        findings.add_row(
-            Text(finding.severity.value.upper(), style=f"bold {severity_color(finding.severity)}"),
-            Text(finding.check, style=MUTED),
-            Text(finding.title, style=WHITE),
-            Text(finding.endpoint.replace(report.target.rstrip("/"), "") or "/", style=MUTED),
-        )
-    if not report.findings:
-        findings.add_row(Text("-", style=MUTED), "", Text("no findings", style=MUTED), "")
-
     blocks: list = [
         header,
         Text(""),
@@ -121,16 +123,37 @@ def summary_panel(report: ScanReport) -> Panel:
         _coverage_line(report),
         _delivery_line(report),
         Text(""),
-        findings,
     ]
-    if len(report.findings) > MAX_SUMMARY_FINDINGS:
-        blocks.append(
-            Text(
-                f"  +{len(report.findings) - MAX_SUMMARY_FINDINGS} more in the report "
-                f"(use --print-report to show all)",
+
+    ordered = report.sorted_findings()
+    if ordered:
+        # The three things worth reading first, before the full list.
+        first = Text("\nstart here\n", style=f"bold {MUTED}")
+        for index, finding in enumerate(ordered[:3], start=1):
+            first.append(f"  {index}. ", style=MUTED)
+            first.append_text(_sentence(finding, report.target))
+            first.append("\n")
+        blocks.append(first)
+        listing = Text("\nfindings\n", style=f"bold {MUTED}")
+        for finding in ordered[:MAX_SUMMARY_FINDINGS]:
+            listing.append("  ")
+            listing.append_text(_sentence(finding, report.target))
+            listing.append("\n")
+        if len(ordered) > MAX_SUMMARY_FINDINGS:
+            listing.append(
+                f"  +{len(ordered) - MAX_SUMMARY_FINDINGS} more in findings.md and the HTML report\n",
                 style=MUTED,
             )
+        blocks.append(listing)
+    else:
+        clean = Text("\nno findings\n", style=f"bold {MUTED}")
+        clean.append(
+            f"  {report.stats.requests:,} requests across "
+            f"{len([e for e in report.coverage if not e.reason])} module(s), nothing matched.\n",
+            style=MUTED,
         )
+        blocks.append(clean)
+
     notes = [note for note in report.notes if note.strip()]
     if notes:
         block = Text()

@@ -1,0 +1,15 @@
+# A regex matcher: a shape rather than a fixed string.
+id: stack-trace-in-response
+info:
+  name: Stack trace disclosed in an error response
+  severity: medium
+  description: An error response contains a framework stack trace, which names files and versions.
+  remediation: Return a generic error page and log the detail server-side.
+  cwe: CWE-209
+request:
+  method: GET
+  path: /?id=%27
+matchers:
+  - type: regex
+    part: body
+    value: "(Traceback \\(most recent call last\\)|at [\\w.$]+\\([\\w.]+\\.java:\\d+\\))"

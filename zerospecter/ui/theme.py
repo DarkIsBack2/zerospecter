@@ -9,7 +9,7 @@ from rich.progress_bar import ProgressBar
 from rich.align import Align
 from rich.console import Group
 from rich.panel import Panel
-from .. import DEVELOPER_GITHUB, DEVELOPER_TELEGRAM, __version__
+from .. import MAINTAINER, UPSTREAM_GITHUB, UPSTREAM_AUTHOR, __version__
 
 
 # -------------------------------------------------------------------------
@@ -201,10 +201,12 @@ def _blend(start: str, end: str, ratio: float) -> str:
 
 def credits() -> Text:
     text = Text(justify="center")
-    text.append("developer  ", style=MUTED)
-    text.append(DEVELOPER_TELEGRAM, style=f"bold {CYAN}")
+    text.append("maintainer  ", style=MUTED)
+    text.append(MAINTAINER, style=f"bold {CYAN}")
+    text.append("   ·   based on ZeroSpecter by ", style=MUTED)
+    text.append(UPSTREAM_AUTHOR, style=CYAN)
     text.append("   ·   ", style=MUTED)
-    text.append(DEVELOPER_GITHUB.replace("https://", "").rstrip("/"), style=CYAN)
+    text.append(UPSTREAM_GITHUB.replace("https://", "").rstrip("/"), style=CYAN)
     return text
 
 
