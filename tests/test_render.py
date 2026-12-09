@@ -230,6 +230,7 @@ async def test_render_is_skipped_when_playwright_is_missing(make_ctx, spa_server
 
     report = await render_into_crawl(ctx, CrawlResult(base_url=ctx.base_url))
     assert "Playwright is not installed" in report.error
+    assert "playwright install chromium" in report.error
     assert any("JavaScript rendering skipped" in note for note in ctx.notes)
 
 

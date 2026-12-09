@@ -8,7 +8,7 @@
 1 390 catalogued probes · 28 sections · 49 checks · 10 modules · optional headless-Chromium rendering · one command.
 
 [![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-2.3.1-6f42c1)](https://github.com/AlmunharifHamoudi/)
+[![Version](https://img.shields.io/badge/version-2.4.0-6f42c1)](https://github.com/AlmunharifHamoudi/)
 [![Probes](https://img.shields.io/badge/probes-1%20390-ff6b6b)](zerospecter/arsenal/catalog.py)
 [![Checks](https://img.shields.io/badge/checks-49-0aa1dd)](COVERAGE.md)
 [![Tests](https://img.shields.io/badge/tests-380%20passing-2ea043)](tests/)
@@ -21,6 +21,8 @@
 [Screenshots](#-screenshots) · [Quick start](#-quick-start) · [Install per platform](#-install-per-platform) · [Command cookbook](#-command-cookbook) · [JS rendering](#-javascript-rendering-opt-in) · [Arsenal](#-the-probe-arsenal) · [Modules](#-modules) · [Safety](#-safety-model) · [CLI](#-cli-reference)
 
 </div>
+
+---
 
 ---
 
@@ -121,6 +123,10 @@ playwright install chromium
 
 Every platform needs the same two things: **Python 3.11 or newer** and **git**. The launcher
 does the rest — it creates a virtualenv, installs the dependencies once and reuses them.
+
+Android is the exception: Termux has no glibc, so the wheels differ. Follow
+[TERMUX.md](TERMUX.md) — it has the install commands, the browser caveat and the
+list of what runs on a phone.
 
 <details open>
 <summary><b>🐉 Kali Linux</b> — the primary target platform</summary>

@@ -40,6 +40,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from ..core.auth import AuthProfile
+from ..core.platform import browser_help, chromium_path
 from ..core.login import LoginConfig, LoginOutcome
 from ..core.scope import Scope, ScopeDecision
 from .forms import DESTRUCTIVE_PATH
@@ -403,22 +404,27 @@ class BrowserRenderer:
             from playwright.async_api import async_playwright
         except Exception as exc:  # noqa: BLE001
             raise RenderUnavailable(
-                "Playwright is not installed; run: pip install 'zerospecter[js]'"
+                f"Playwright is not installed. {browser_help()}"
             ) from exc
 
         self._playwright_manager = async_playwright()
         try:
             self._playwright = await self._playwright_manager.__aenter__()
-            self._browser = await self._playwright.chromium.launch(
-                headless=self.options.headless,
-                args=["--disable-dev-shm-usage", "--disable-gpu"],
-            )
+            launch_options: dict[str, Any] = {
+                "headless": self.options.headless,
+                "args": ["--disable-dev-shm-usage", "--disable-gpu"],
+            }
+            explicit = chromium_path()
+            if explicit:
+                # Termux ships its own Chromium; use it instead of Playwright's build.
+                launch_options["executable_path"] = explicit
+            self._browser = await self._playwright.chromium.launch(**launch_options)
         except Exception as exc:  # noqa: BLE001 - launch failures are all "unavailable"
             await self._stop_playwright()
             message = str(exc)
             if "Executable doesn't exist" in message or "playwright install" in message:
                 raise RenderUnavailable(
-                    "the Chromium build for Playwright is missing; run: playwright install chromium"
+                    f"the Chromium build for Playwright is missing. {browser_help()}"
                 ) from exc
             raise RenderUnavailable(f"Chromium failed to start: {message.splitlines()[0]}") from exc
 

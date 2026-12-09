@@ -525,6 +525,13 @@ def scan(
             f"{options.js_render_timeout:.0f}s/page",
             style=CYAN,
         )
+    if options.js_render:
+        from .core.platform import browser_help
+        from .recon.render import playwright_installed
+
+        if not playwright_installed():
+            plan.append("\nbrowser  ", style=MUTED)
+            plan.append(browser_help(), style=f"bold {WHITE}")
     if options.js_explore:
         plan.append("\nclicks   ", style=MUTED)
         plan.append(

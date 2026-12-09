@@ -31,6 +31,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 
 from ..core.events import EventType
 from ..core.models import Observation, Severity
+from ..core.platform import browser_help
 from .crawl import (
     SKIP_EXTENSIONS,
     Crawler,
@@ -233,7 +234,7 @@ async def render_into_crawl(
 
     if not playwright_installed():
         report = RenderReport(
-            error="Playwright is not installed; run: pip install 'zerospecter[js]'"
+            error=f"Playwright is not installed. {browser_help()}"
         )
         _account_progress(ctx, targets, report)
         return _record_unavailable(ctx, report)
@@ -319,7 +320,7 @@ async def open_dom_prober(ctx):
     if not playwright_installed():
         ctx.note(
             "dom-xss-execution skipped: Playwright is not installed "
-            "(pip install 'zerospecter[js]' && playwright install chromium)"
+            f"({browser_help()})"
         )
         return None
     renderer = BrowserRenderer(
