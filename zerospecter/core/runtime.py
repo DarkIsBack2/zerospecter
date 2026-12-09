@@ -69,6 +69,7 @@ async def create_context(
         options.auth_source = options.auth.describe()
     http_config = HttpConfig(
         timeout=options.timeout,
+        connect_timeout=options.connect_timeout,
         max_body=options.max_body,
         retries=options.retries,
         max_redirects=scope.max_redirects,
@@ -190,6 +191,25 @@ class ScanEngine:
         digest = hashlib.sha1(self.ctx.base_url.encode("utf-8")).hexdigest()[:12]
         return home_dir() / "resume" / f"{digest}.json"
 
+    def _network_health_note(self, ctx) -> None:
+        """Say it plainly when nothing on the network worked.
+
+        A phone on a network that drops IPv6 (or a VPN, or a private DNS that
+        answers nothing) produces a wall of identical timeouts. That is not a
+        finding about the target, and the summary should not read like one.
+        """
+        state = getattr(ctx, "state", None)
+        stats = getattr(state, "stats", None)
+        if stats is None or stats.requests == 0:
+            return
+        if stats.timeouts < stats.requests:
+            return
+        ctx.note(
+            "every request timed out before a response: the target is unreachable "
+            "from this network, so these are not findings about it. Check IPv6, a "
+            "VPN or private DNS on this connection, or raise --connect-timeout."
+        )
+
     def _load_checkpoint(self) -> set[str]:
         path = self.checkpoint_path()
         if not path.exists():
@@ -282,6 +302,7 @@ class ScanEngine:
                 await self._run_module(name, MODULES[name], MODULE_LABELS.get(name, name))
                 self.completed_modules.add(name)
                 self._save_checkpoint()
+            self._network_health_note(ctx)
             completed = not interrupted and not ctx.cancel.is_cancelled
             if completed:
                 self._clear_checkpoint()
@@ -437,6 +458,7 @@ class ScanOptions(BaseModel):
     modules: list[str] = Field(default_factory=lambda: ["files", "dirs", "infra", "vuln"])
     threads: int = 20
     timeout: float = 10.0
+    connect_timeout: float = 5.0
     rate: float = 25.0
     depth: int = 2
     ports: str = "top100"

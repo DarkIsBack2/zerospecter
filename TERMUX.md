@@ -87,6 +87,27 @@ not been verified on a real Android device from here. Chromium under termux-x11
 is slow, memory-hungry, and some devices kill it outright. If it does not start,
 the scanner prints the line above and keeps going without it.
 
+## Troubleshooting
+
+**Every probe times out at about 5 seconds and nothing is received.** The phone is
+dialing an IPv6 address the carrier advertises but drops. 2.4.1 dials IPv4 and IPv6
+side by side, so this should not happen any more; if it still does, the scan reports
+it as a network problem rather than a finding. Check with:
+
+```bash
+python -c "import socket,ssl,time;h='example.com';[print(a[0].name,a[4][0]) for a in socket.getaddrinfo(h,443,type=socket.SOCK_STREAM)]"
+```
+
+If `AF_INET6` appears and a plain `ping6` to it goes nowhere, it is the network. A
+VPN or Private DNS on the phone can cause the same thing.
+
+**Certificate errors on every request.** The phone has no trust store where OpenSSL
+looks. Install one: `pkg install ca-certificates`, or `pip install certifi`. The
+scanner now finds `$PREFIX/etc/tls/cert.pem` and certifi on its own.
+
+**A slow link where connects take longer than 5 seconds.** Give it room:
+`--connect-timeout 15`.
+
 ## Practical limits on a phone
 
 - Keep `--threads 4` and `--rate 10` or lower; a phone on mobile data is not a

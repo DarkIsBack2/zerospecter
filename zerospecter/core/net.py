@@ -11,6 +11,7 @@ import aiohttp
 from pydantic import BaseModel, Field
 from .events import EventBus, EventType
 from .models import HttpResult
+from .platform import build_ssl_context
 from .scope import Scope
 import difflib
 import random
@@ -132,10 +133,23 @@ class AsyncHttpClient:
             "limit_per_host": 30,
             "ttl_dns_cache": 120,
             "enable_cleanup_closed": True,
+            # Try IPv4 and IPv6 side by side. Without this the client dials
+            # whichever address getaddrinfo returns first; on a mobile network
+            # that is often an IPv6 route that silently drops packets, so every
+            # request dies in the connect timeout. This is the phone case.
+            "happy_eyeballs_delay": 0.25,
+            "interleave": 1,
         }
         if not self.config.verify_tls:
             connector_kwargs["ssl"] = False
-        connector = aiohttp.TCPConnector(**connector_kwargs)
+        else:
+            connector_kwargs["ssl"] = build_ssl_context()
+        try:
+            connector = aiohttp.TCPConnector(**connector_kwargs)
+        except TypeError:  # pragma: no cover - aiohttp without Happy Eyeballs
+            connector_kwargs.pop("happy_eyeballs_delay", None)
+            connector_kwargs.pop("interleave", None)
+            connector = aiohttp.TCPConnector(**connector_kwargs)
         self._session = aiohttp.ClientSession(
             timeout=timeout,
             connector=connector,
@@ -373,6 +387,12 @@ class AsyncHttpClient:
                 if self.state is not None:
                     self.state.record_bytes(len(payload))
                 result.body = self._decode(payload, result.content_type)
+        except aiohttp.ServerTimeoutError as exc:
+            # Keep what aiohttp said: "Connection timeout" and "Timeout on
+            # reading from the socket" mean very different things to a user.
+            detail = str(exc).strip() or "no detail"
+            result.error = f"timeout: {detail}"
+            result.error_kind = "timeout"
         except TimeoutError:
             result.error = "timeout"
             result.error_kind = "timeout"

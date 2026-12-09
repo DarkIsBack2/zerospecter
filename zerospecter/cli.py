@@ -303,6 +303,10 @@ def scan(
     wordlist_tier: str | None = typer.Option(None, "--wordlist-tier", help="small | medium | large."),
     threads: int | None = typer.Option(None, "--threads", min=1, max=200, help="Concurrency."),
     timeout: float | None = typer.Option(None, "--timeout", min=0.5, max=120, help="Per-request timeout in seconds."),
+    connect_timeout: float | None = typer.Option(
+        None, "--connect-timeout", min=1.0, max=60,
+        help="Seconds allowed for the TCP/TLS connect. Raise it on a slow mobile link (default 5).",
+    ),
     rate: float | None = typer.Option(None, "--rate", min=0.5, max=500, help="Global requests per second."),
     depth: int | None = typer.Option(None, "--depth", min=0, max=5, help="Directory recursion depth."),
     ports: str | None = typer.Option(None, "--ports", help="Port profile or list: top100 | web | 22,80,443 | 1-1024."),
@@ -404,6 +408,7 @@ def scan(
         "wordlist_tier": wordlist_tier,
         "threads": threads,
         "timeout": timeout,
+        "connect_timeout": connect_timeout,
         "rate": rate,
         "depth": depth,
         "ports": ports,

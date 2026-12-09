@@ -49,3 +49,50 @@ def describe_host() -> str:
     if is_termux():
         return "Termux (Android)"
     return f"{sys.platform} / Python {sys.version_info.major}.{sys.version_info.minor}"
+
+
+def ca_bundle() -> str:
+    """The best certificate store on this host, or "" for OpenSSL's defaults.
+
+    Termux keeps its bundle at $PREFIX/etc/tls/cert.pem, which OpenSSL does not
+    look at when the interpreter was built without it, so a phone can end up with
+    no trust anchors at all. certifi wins when it is installed because it is
+    always a real file we can read.
+    """
+    candidates: list[str] = []
+    try:
+        import certifi  # noqa: PLC0415 - optional, never a hard dependency
+
+        candidates.append(certifi.where())
+    except Exception:  # noqa: BLE001 - absent or broken certifi is not fatal
+        pass
+    prefix = os.environ.get("PREFIX", "")
+    if prefix:
+        candidates.append(os.path.join(prefix, "etc", "tls", "cert.pem"))
+    candidates.extend(
+        [
+            "/data/data/com.termux/files/usr/etc/tls/cert.pem",
+            "/etc/ssl/certs/ca-certificates.crt",
+            "/etc/pki/tls/certs/ca-bundle.crt",
+            "/etc/ssl/cert.pem",
+        ]
+    )
+    for candidate in candidates:
+        if candidate and os.path.isfile(candidate):
+            return candidate
+    return ""
+
+
+def build_ssl_context():
+    """A verifying TLS context that works on Android as well as on a desktop."""
+    import ssl  # noqa: PLC0415 - only needed once the client starts
+
+    bundle = ca_bundle()
+    context = ssl.create_default_context(cafile=bundle or None)
+    context.check_hostname = True
+    context.verify_mode = ssl.CERT_REQUIRED
+    try:
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+    except (AttributeError, ValueError):  # pragma: no cover - ancient OpenSSL
+        pass
+    return context
