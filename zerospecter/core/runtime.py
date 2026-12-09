@@ -25,6 +25,7 @@ from .net import (
     ScanCancelled,
     Soft404Detector,
 )
+from .platform import per_host_limit
 from .redaction import redact_value
 from .auth import resolve_auth
 from .scope import Scope
@@ -70,6 +71,8 @@ async def create_context(
     http_config = HttpConfig(
         timeout=options.timeout,
         connect_timeout=options.connect_timeout,
+        per_host_limit=per_host_limit(),
+        max_concurrency=max(1, options.threads),
         max_body=options.max_body,
         retries=options.retries,
         max_redirects=scope.max_redirects,
@@ -319,6 +322,8 @@ class ScanEngine:
                     result.status = ModuleStatus.PARTIAL if interrupted else ModuleStatus.COMPLETED
                     result.finished_at = result.finished_at or utcnow()
             state.set_status("interrupted" if interrupted else "finished")
+            for adaptation in getattr(getattr(ctx, "http", None), "adaptations", []):
+                ctx.note(f"Adapted to the network: {adaptation}.")
             report = build_report(
                 ctx,
                 completed=completed,
@@ -452,11 +457,17 @@ def utc_stamp(value: datetime | None = None) -> str:
 # from context.py
 # -------------------------------------------------------------------------
 
+def _default_threads() -> int:
+    from .platform import default_threads  # local import: avoids a cycle
+
+    return default_threads()
+
+
 class ScanOptions(BaseModel):
     """Runtime options for one scan (CLI flags land here)."""
 
     modules: list[str] = Field(default_factory=lambda: ["files", "dirs", "infra", "vuln"])
-    threads: int = 20
+    threads: int = Field(default_factory=_default_threads)
     timeout: float = 10.0
     connect_timeout: float = 5.0
     rate: float = 25.0

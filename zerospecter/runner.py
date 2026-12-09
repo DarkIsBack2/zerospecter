@@ -17,7 +17,7 @@ from .core.runtime import ScanEngine, create_context
 from .core.events import EventBus
 from .core.models import ScanReport
 from .config import HistoryStore
-from .report import generate_reports
+from .report.bundle import root_for, write_bundle
 from .ui.dashboard import Dashboard
 from .ui.dashboard import LiveStream
 from .ui.summary import open_report_in_browser, print_full_report, print_summary
@@ -28,6 +28,7 @@ class ScanResult:
     report: ScanReport | None = None
     paths: dict[str, Path] = field(default_factory=dict)
     error: str | None = None
+    directory: Path | None = None
 
     @property
     def ok(self) -> bool:
@@ -114,13 +115,13 @@ async def execute_scan(
 
     if result.report is not None:
         report = result.report
-        directory = reports_dir()
-        if options.output_dir:
-            directory = Path(options.output_dir).expanduser()
+        # One folder per scan. --output-dir moves the root, not the folder.
+        root = root_for(options.output_dir)
         try:
-            result.paths = generate_reports(
-                report, directory, formats=options.formats, force=options.force
+            result.paths = write_bundle(
+                report, root, formats=options.formats, force=options.force
             )
+            result.directory = result.paths.get("dir")
         except Exception as exc:
             result.error = f"report generation failed: {type(exc).__name__}: {exc}"
         try:

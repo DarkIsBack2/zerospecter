@@ -132,6 +132,10 @@ class ScanState:
     def record_retry(self) -> None:
         self.stats.retries += 1
 
+    def record_refused(self) -> None:
+        """The target answered, with a 4xx or 5xx. Not a network problem."""
+        self.stats.refused += 1
+
     # ------------------------------------------------------------- findings
     def add_finding(self, finding: Finding) -> bool:
         if finding.id in self._finding_ids:

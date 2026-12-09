@@ -48,6 +48,9 @@ class HttpConfig(BaseModel):
     retry_backoff: float = 0.4
     max_redirects: int = 5
     max_requests: int = 20_000
+    #: Ceiling on requests in flight to one host, and on the adaptive gate.
+    per_host_limit: int = 30
+    max_concurrency: int = 20
     verify_tls: bool = True
     follow_redirects: bool = True
     user_agent: str = "ZeroSpecter/1.0 (authorized security assessment)"
@@ -115,6 +118,9 @@ class AsyncHttpClient:
         self.bus = bus
         self.cancel = cancel or CancellationToken()
         self.deduper = ResponseDeduper()
+        self.gate = AdaptiveGate(self.config.max_concurrency)
+        #: Human-readable record of every automatic slowdown, for the run notes.
+        self.adaptations: list[str] = []
         self._session: aiohttp.ClientSession | None = None
         self._request_count = 0
         self.blocked_count = 0
@@ -129,8 +135,8 @@ class AsyncHttpClient:
             sock_read=self.config.timeout,
         )
         connector_kwargs: dict[str, Any] = {
-            "limit": 100,
-            "limit_per_host": 30,
+            "limit": max(100, self.config.max_concurrency * 2),
+            "limit_per_host": max(1, self.config.per_host_limit),
             "ttl_dns_cache": 120,
             "enable_cleanup_closed": True,
             # Try IPv4 and IPv6 side by side. Without this the client dials
@@ -332,17 +338,29 @@ class AsyncHttpClient:
                 )
             self.cancel.raise_if_cancelled()
             await self.limiter.acquire()
-            result = await self._attempt(method, url, headers, data, max_body)
+            async with self.gate:
+                result = await self._attempt(method, url, headers, data, max_body)
             result.attempts = attempt
             self._request_count += 1
             last = result
-            self._record(result)
 
-            retryable = result.status in RETRY_STATUS or result.error_kind == "network"
-            if result.error_kind == "timeout":
-                retryable = True
-            if not retryable or attempt > attempts:
-                if result.status == 429 or result.status == 503:
+            transient = (
+                result.error_kind in ("timeout", "network") or result.status in RETRY_STATUS
+            )
+            if result.error_kind in ("timeout", "network"):
+                if self.gate.record_failure():
+                    self.adaptations.append(
+                        f"concurrency lowered to {self.gate.limit} after repeated "
+                        f"{'timeouts' if result.error_kind == 'timeout' else 'connection failures'}"
+                    )
+            elif not transient:
+                self.gate.record_success()
+
+            if not transient or attempt > attempts:
+                # Counted once, after the retries are exhausted: a request that
+                # succeeded on the third attempt is not an error.
+                self._record(result)
+                if result.status in (429, 503):
                     self.limiter.record_throttle(pause_seconds=min(5.0, 1.0 * attempt))
                 return result
 
@@ -350,9 +368,14 @@ class AsyncHttpClient:
                 self.state.record_retry()
             if result.status in (429, 503):
                 self.limiter.record_throttle(pause_seconds=min(5.0, 0.8 * attempt))
+            # Exponential backoff with jitter, so a burst of retries does not
+            # come back in lockstep and re-saturate the link.
             delay = self.config.retry_backoff * (2 ** (attempt - 1))
-            await self.cancel.sleep(delay)
-        return last or HttpResult(url=url, error="request failed", error_kind="network")
+            delay *= random.uniform(0.6, 1.4)
+            await self.cancel.sleep(min(delay, 8.0))
+        final = last or HttpResult(url=url, error="request failed", error_kind="network")
+        self._record(final)
+        return final
 
     async def _attempt(
         self,
@@ -430,8 +453,68 @@ class AsyncHttpClient:
             self.state.record_timeout()
         elif result.error:
             self.state.record_error()
+        elif result.status and result.status >= 400:
+            self.state.record_refused()
         elif result.status and result.status not in RETRY_STATUS:
             self.limiter.record_success()
+
+
+class AdaptiveGate:
+    """A concurrency limit that shrinks when the network starts failing.
+
+    The rate limiter paces requests over time; this caps how many are in flight
+    at once. A fixed thread count is what turns a handful of slow responses into
+    a wall of timeouts: the queue keeps pushing requests into a link that is
+    already dropping them. When failures cluster, halve the limit; after a run of
+    clean answers, walk it back up one at a time.
+    """
+
+    def __init__(self, limit: int, minimum: int = 1) -> None:
+        self.base = max(1, int(limit))
+        self.limit = self.base
+        self.minimum = max(1, min(minimum, self.base))
+        self.active = 0
+        self.shrinks = 0
+        self._streak = 0
+        self._clean = 0
+        self._cond: asyncio.Condition | None = None
+
+    def _condition(self) -> asyncio.Condition:
+        if self._cond is None:
+            self._cond = asyncio.Condition()
+        return self._cond
+
+    async def __aenter__(self) -> AdaptiveGate:
+        cond = self._condition()
+        async with cond:
+            while self.active >= self.limit:
+                await cond.wait()
+            self.active += 1
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        cond = self._condition()
+        async with cond:
+            self.active = max(0, self.active - 1)
+            cond.notify(1)
+
+    def record_failure(self) -> bool:
+        """Count a transient failure. True when the limit was just reduced."""
+        self._streak += 1
+        self._clean = 0
+        if self._streak >= 4 and self.limit > self.minimum:
+            self.limit = max(self.minimum, self.limit // 2)
+            self._streak = 0
+            self.shrinks += 1
+            return True
+        return False
+
+    def record_success(self) -> None:
+        self._streak = 0
+        self._clean += 1
+        if self._clean >= 25 and self.limit < self.base:
+            self.limit += 1
+            self._clean = 0
 
 
 # -------------------------------------------------------------------------

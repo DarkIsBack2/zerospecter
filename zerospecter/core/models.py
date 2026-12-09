@@ -93,6 +93,8 @@ class ScanStats(BaseModel):
     timeouts: int = 0
     errors: int = 0
     rate_limited: int = 0
+    #: Responses the target answered with 4xx/5xx (not a network failure).
+    refused: int = 0
     bytes_received: int = 0
     tasks_completed: int = 0
     tasks_total: int = 0
@@ -102,6 +104,7 @@ class ScanStats(BaseModel):
         self.requests += other.requests
         self.retries += other.retries
         self.timeouts += other.timeouts
+        self.refused += other.refused
         self.errors += other.errors
         self.rate_limited += other.rate_limited
         self.bytes_received += other.bytes_received

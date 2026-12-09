@@ -8,7 +8,7 @@
 1 390 catalogued probes · 28 sections · 49 checks · 10 modules · optional headless-Chromium rendering · one command.
 
 [![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-2.4.1-6f42c1)](https://github.com/AlmunharifHamoudi/)
+[![Version](https://img.shields.io/badge/version-2.4.2-6f42c1)](https://github.com/AlmunharifHamoudi/)
 [![Probes](https://img.shields.io/badge/probes-1%20390-ff6b6b)](zerospecter/arsenal/catalog.py)
 [![Checks](https://img.shields.io/badge/checks-49-0aa1dd)](COVERAGE.md)
 [![Tests](https://img.shields.io/badge/tests-380%20passing-2ea043)](tests/)
@@ -118,6 +118,53 @@ playwright install chromium
 
 
 ---
+
+## 🔁 When the network is bad
+
+A run reports three different things, because they mean different things:
+
+- **findings** - what the target actually exposes.
+- **refused (4xx/5xx)** - the target answering "no". A 404 on a directory probe is
+  the site working, not a failure.
+- **network dropped** - requests that never got an answer after every retry. Zero
+  means every request reached the target.
+
+Transient failures (connect and read timeouts, connection resets, 5xx, 429) are
+retried with exponential backoff and jitter, and a request only counts as dropped
+once the retries are exhausted - a request that succeeds on the third attempt is
+not an error. When timeouts or resets start clustering, the client halves its
+in-flight concurrency on its own and says so in the run notes, instead of pushing
+more requests into a link that is already dropping them. It walks back up after a
+clean stretch.
+
+Defaults are 20 requests in flight on a desktop and 4 on Termux, with a per-host
+cap (30, or 6 on a phone), because a mobile radio and a public demo site both
+punish parallelism. `--threads`, `--rate` and `--connect-timeout` override them.
+
+## 📂 Where the results go
+
+Every run gets its own folder, so a scan is one thing you can find, copy or send:
+
+```
+<root>/example.com_2026-12-09_0239_3b1fe7/
+    findings.md                                   # read this first
+    zerospecter_example.com_3b1fe796be48.html     # full report, open in a browser
+    zerospecter_example.com_3b1fe796be48.json     # machine readable
+    zerospecter_example.com_3b1fe796be48.csv      # spreadsheet
+    zerospecter_example.com_3b1fe796be48.sarif    # CI / code scanning
+```
+
+`<root>` is `~/.zerospecter/reports` on a desktop and, on Termux with shared
+storage set up, `~/storage/downloads/ZeroSpecter` - so any file manager or browser
+can open it. `--output-dir` (or `-o`) moves the root; each run still gets its own
+folder inside it. The end of the run prints the folder and the HTML path, and on
+Termux also a `file://` link you can paste into a browser.
+
+`findings.md` is the part written for a person: target, date, duration, requests,
+counts, then every finding grouped by severity with the check, the URL and one line
+of what it means. When nothing is found it says so and explains what was and was
+not tested, instead of being an empty file. An interrupted run still writes
+everything it collected and marks the summary as partial.
 
 ## 🖥 Install per platform
 

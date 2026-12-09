@@ -15,7 +15,7 @@ __all__ = [
 ]
 
 TOOL_NAME = "ZeroSpecter"
-__version__ = "2.4.1"
+__version__ = "2.4.2"
 
 DEVELOPER_TELEGRAM = "@VlP_12"
 DEVELOPER_GITHUB = "https://github.com/AlmunharifHamoudi/"

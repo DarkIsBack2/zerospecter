@@ -96,3 +96,17 @@ def build_ssl_context():
     except (AttributeError, ValueError):  # pragma: no cover - ancient OpenSSL
         pass
     return context
+
+
+def default_threads() -> int:
+    """Requests in flight by default. A phone is not a workstation."""
+    return 4 if is_termux() else 20
+
+
+def per_host_limit() -> int:
+    """Ceiling on concurrent requests to one host.
+
+    Public demo sites and mobile links both punish parallelism, and a phone has
+    one radio: keep the per-host cap low there.
+    """
+    return 6 if is_termux() else 30

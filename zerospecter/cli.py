@@ -297,7 +297,11 @@ def scan(
     cookie: str | None = typer.Option(
         None, "--cookie", help="Cookie string for authenticated scans, e.g. 'session=abc; csrf=def'.",
     ),
-    output: str | None = typer.Option(None, "--output", "-o", help="Directory for generated reports."),
+    output: str | None = typer.Option(
+        None, "--output", "-o", "--output-dir",
+        help="Root directory for scan folders (default: shared storage on Termux, "
+             "~/.zerospecter/reports elsewhere). Each run gets its own folder inside it.",
+    ),
     config: str | None = typer.Option(None, "--config", help="Path to an alternative config.yaml."),
     wordlist: str | None = typer.Option(None, "--wordlist", help="External wordlist for directory discovery."),
     wordlist_tier: str | None = typer.Option(None, "--wordlist-tier", help="small | medium | large."),

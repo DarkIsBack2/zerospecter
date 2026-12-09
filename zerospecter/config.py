@@ -33,10 +33,16 @@ class UiSettings(BaseModel):
     arrow_keys: bool = True
 
 
+def _default_threads() -> int:
+    from .core.platform import default_threads  # local import: avoids a cycle
+
+    return default_threads()
+
+
 class Settings(BaseModel):
     """User-facing settings persisted to YAML."""
 
-    threads: int = 20
+    threads: int = Field(default_factory=_default_threads)
     timeout: float = 10.0
     rate: float = 25.0
     depth: int = 2

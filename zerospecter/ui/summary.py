@@ -9,6 +9,8 @@ from rich.table import Table
 from rich.text import Text
 from ..core.models import SEVERITY_ORDER, ScanReport
 from ..config import ScanSummary
+from ..core.platform import is_termux
+from ..report.bundle import file_uri
 from .theme import format_duration
 from .theme import CYAN, MUTED, PURPLE, WHITE, severity_color
 import os
@@ -56,6 +58,31 @@ def _coverage_line(report: ScanReport) -> Text:
     return text
 
 
+def _delivery_line(report: ScanReport) -> Text:
+    """Requests, what the target refused, and what the network dropped.
+
+    Three different things that used to collapse into one "errors" number: a
+    404 from a directory probe is the target answering, a timeout after retries
+    is the network failing, and only the second is a problem with the connection.
+    """
+    stats = report.stats
+    text = Text()
+    text.append("delivery  ", style=MUTED)
+    text.append(f"{stats.requests:,} requests", style=f"bold {WHITE}")
+    text.append("   refused ", style=MUTED)
+    text.append(f"{stats.refused:,}", style=WHITE)
+    text.append(" (4xx/5xx answers)   dropped ", style=MUTED)
+    dropped = stats.errors
+    text.append(f"{dropped:,}", style="#ff5c39" if dropped else f"bold {WHITE}")
+    if dropped:
+        text.append(" (network, after retries)", style=MUTED)
+    else:
+        text.append(" (nothing lost)", style=MUTED)
+    if stats.retries:
+        text.append(f"   retries {stats.retries:,}", style=MUTED)
+    return text
+
+
 def summary_panel(report: ScanReport) -> Panel:
     header = Text()
     header.append("target   ", style=MUTED)
@@ -86,7 +113,16 @@ def summary_panel(report: ScanReport) -> Panel:
     if not report.findings:
         findings.add_row(Text("-", style=MUTED), "", Text("no findings", style=MUTED), "")
 
-    blocks: list = [header, Text(""), _severity_row(report), Text(""), _coverage_line(report), Text(""), findings]
+    blocks: list = [
+        header,
+        Text(""),
+        _severity_row(report),
+        Text(""),
+        _coverage_line(report),
+        _delivery_line(report),
+        Text(""),
+        findings,
+    ]
     if len(report.findings) > MAX_SUMMARY_FINDINGS:
         blocks.append(
             Text(
@@ -163,17 +199,42 @@ def reports_table(paths: dict[str, Path]) -> Table:
     return table
 
 
+def where_block(paths: dict[str, Path]) -> list[tuple[str, str]]:
+    """(label, value) pairs for the end of the run, in the order a person needs.
+
+    The paths are printed with ``soft_wrap`` by the caller so a terminal wraps
+    them visually without breaking the string: on a phone the whole point is
+    being able to copy one and paste it into a file manager.
+    """
+    folder = paths.get("dir")
+    if folder is None:
+        return []
+    rows = [("results saved to", str(folder))]
+    html = paths.get("html")
+    if html is not None:
+        rows.append(("html report", str(html)))
+        if is_termux():
+            rows.append(("open this in any browser", file_uri(html)))
+    findings_md = paths.get("findings_md")
+    if findings_md is not None:
+        rows.append(("readable summary", str(findings_md)))
+    return rows
+
+
 def print_summary(console: Console, report: ScanReport, paths: dict[str, Path] | None = None) -> None:
     console.print(summary_panel(report))
     if not paths:
         return
     console.print(reports_table(paths))
+    rows = where_block(paths)
+    if rows:
+        for label, value in rows:
+            console.print(Text(f"  {label}", style=MUTED))
+            console.print(Text(f"  {value}", style=f"bold {WHITE}"), soft_wrap=True)
+        return
     html = paths.get("html")
     if html is not None:
-        try:
-            uri = Path(html).expanduser().resolve().as_uri()
-        except (OSError, ValueError):
-            uri = str(html)
+        uri = file_uri(html)
         console.print(Text("  open in a browser  ", style=MUTED), Text(uri, style=f"link {uri} {CYAN}"))
 
 

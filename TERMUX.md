@@ -17,7 +17,7 @@ This page covers what runs on a phone, what needs a desktop, and how to install 
 | Directory discovery (`-m dirs`) | yes | `--wordlist-tier small` is kind to a phone |
 | Infrastructure / ports (`-m infra`) | yes | port scan is the heaviest part, keep `--ports top20` |
 | Source and dependency review (`--source`) | yes | pure Python |
-| Reports (JSON, HTML, CSV, SARIF) | yes | written to `~/.zerospecter/reports` |
+| Reports (JSON, HTML, CSV, SARIF) + `findings.md` | yes | one folder per scan in `~/storage/downloads/ZeroSpecter` |
 | Authenticated scanning (`--auth-file`) | yes | pure HTTP |
 | Automated login, form mode and JSON mode | yes | pure HTTP |
 | Canary form submission (`--submit-forms`) | yes | writes to the target: authorization only |
@@ -108,15 +108,27 @@ scanner now finds `$PREFIX/etc/tls/cert.pem` and certifi on its own.
 **A slow link where connects take longer than 5 seconds.** Give it room:
 `--connect-timeout 15`.
 
+## Retries and concurrency on a phone
+
+Requests that time out, get reset, or come back 5xx/429 are retried with backoff
+and jitter, and only counted as dropped once the retries run out. When failures
+cluster the client halves its in-flight requests by itself and says so in the run
+notes. The phone default is 4 requests in flight with 6 per host; raise them only
+on a fast Wi-Fi link with `--threads 8`.
+
+The end of a run separates what the target refused (4xx/5xx - normal, a 404 is an
+answer) from what the network dropped after retries (should be zero).
+
 ## Practical limits on a phone
 
 - Keep `--threads 4` and `--rate 10` or lower; a phone on mobile data is not a
   workstation, and hammering a host from a phone is exactly the traffic that gets
   a home IP blocked.
 - `-m dirs --wordlist-tier small` and `--ports top20` are the sane defaults.
-- Reports go to `~/.zerospecter/reports`; that is inside the Termux home, which
-  Android may clear if Termux is uninstalled. Copy them out with `termux-setup-storage`
-  and `cp` to `/sdcard/Download/`.
+- Reports land in `~/storage/downloads/ZeroSpecter` once you have run
+  `termux-setup-storage`, one folder per scan, so any file manager or browser can
+  open them. Without shared storage they fall back to `~/.zerospecter/reports`,
+  which Android may clear if Termux is uninstalled. `--output-dir` moves the root.
 - A full `-m all` run against a real host can take hours. Run `-m vuln` first.
 
 ## Proving it does not phone home
