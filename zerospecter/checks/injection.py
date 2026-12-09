@@ -969,6 +969,28 @@ class SourceDisclosureCheck(BaseCheck):
 # from reflection.py
 # -------------------------------------------------------------------------
 
+
+def reflection_context(body: str, index: int) -> str:
+    """Where in the markup the reflected value actually landed.
+
+    Decided by the markup immediately around it, not by whether an ``="`` happens
+    to be nearby: a page with ``<p class="lead">`` before the value used to be
+    reported as attribute context even though the value sat in plain text.
+    """
+    before = body[:index]
+    lowered = before.lower()
+    if lowered.rfind("<!--") > lowered.rfind("-->"):
+        return "comment"
+    last_open = before.rfind("<")
+    last_close = before.rfind(">")
+    if last_open > last_close:
+        return "attribute"  # inside a tag: attribute value or bare attribute
+    if lowered.rfind("<script") > lowered.rfind("</script"):
+        return "script"
+    if lowered.rfind("<style") > lowered.rfind("</style"):
+        return "style"
+    return "body"
+
 @register
 class ReflectionCheck(BaseCheck):
     meta = CheckMeta(
@@ -1006,10 +1028,15 @@ class ReflectionCheck(BaseCheck):
             if token not in result.body:
                 continue
             index = result.body.find(token)
-            window = result.body[max(0, index - 120) : index + len(token) + 120].lower()
-            in_script = "<script" in window
-            in_attribute = "=\"" in window or "='" in window
-            context = "inside a script block" if in_script else ("inside an HTML attribute" if in_attribute else "in the HTML body")
+            where = reflection_context(result.body, index)
+            in_script = where == "script"
+            context = {
+                "script": "inside a script block",
+                "style": "inside a style block",
+                "attribute": "inside an HTML attribute",
+                "comment": "inside an HTML comment",
+                "body": "in the HTML body, as text",
+            }.get(where, "in the HTML body, as text")
             # Try the classic XSS variants to show the parameter accepts markup.
             accepted = 0
             for payload in payloads:

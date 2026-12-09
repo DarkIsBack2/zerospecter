@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zerospecter"
-version = "2.4.2"
+version = "2.4.3"
 description = "ZeroSpecter - asynchronous, scope-aware security assessment with a 1 390-probe arsenal and opt-in JavaScript rendering"
 readme = "README.md"
 requires-python = ">=3.11"

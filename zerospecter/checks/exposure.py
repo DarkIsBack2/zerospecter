@@ -474,8 +474,11 @@ class SubdomainTakeoverCheck(BaseCheck):
         impact="none",
     )
 
+    _dns_error: str = ""
+
     async def run(self) -> list[Finding]:
         findings: list[Finding] = []
+        self._dns_error = ""
         host = (self.ctx.base_url.split("//", 1)[-1]).split("/", 1)[0].split(":", 1)[0]
         domain = ".".join(host.split(".")[-2:]) if host.count(".") >= 1 else host
         names = [host] + [f"{prefix}.{domain}" for prefix in COMMON_SUBDOMAINS]
@@ -484,6 +487,7 @@ class SubdomainTakeoverCheck(BaseCheck):
         try:
             import dns.asyncresolver  # noqa: F401
         except Exception:
+            self.ctx.note("subdomain-takeover skipped: dnspython is not installed.")
             return findings
 
         for name in dict.fromkeys(names):
@@ -510,15 +514,24 @@ class SubdomainTakeoverCheck(BaseCheck):
                 else:
                     continue
                 break
+        if self._dns_error:
+            self.ctx.note(
+                "subdomain-takeover could not resolve names on this host: "
+                f"{self._dns_error}"
+            )
         return findings
 
     async def _cname_chain(self, name: str) -> list[str]:
-        import dns.asyncresolver
         import dns.exception
 
-        resolver = dns.asyncresolver.Resolver()
-        resolver.lifetime = 4.0
-        resolver.timeout = 3.0
+        from ..recon.dns import DnsUnavailable, build_resolver
+
+        try:
+            resolver = build_resolver(4.0)
+        except DnsUnavailable as exc:
+            # A phone without resolv.conf used to kill this check outright.
+            self._dns_error = str(exc)
+            return []
         chain: list[str] = []
         current = name
         for _ in range(4):

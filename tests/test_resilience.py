@@ -115,15 +115,42 @@ async def test_clustered_timeouts_lower_concurrency_and_say_so():
 
 
 def test_gate_shrinks_then_recovers_slowly():
-    gate = AdaptiveGate(8, minimum=1)
+    gate = AdaptiveGate(8)
     assert gate.limit == 8
+    assert gate.minimum == 2  # never walks down to a single request
     for _ in range(3):
         assert gate.record_failure() is False
     assert gate.record_failure() is True
     assert gate.limit == 4
-    for _ in range(25):
+    for _ in range(12):
         gate.record_success()
     assert gate.limit == 5
+
+
+def test_gate_does_not_collapse_in_one_burst(monkeypatch):
+    gate = AdaptiveGate(20)
+    clock = {"t": 100.0}
+    monkeypatch.setattr("zerospecter.core.net.time.monotonic", lambda: clock["t"])
+    for _ in range(40):
+        gate.record_failure()
+    assert gate.limit == 10  # one reduction, then the cooldown holds
+    assert gate.shrinks == 1
+    clock["t"] += 9.0
+    for _ in range(4):
+        gate.record_failure()
+    assert gate.limit == 5
+
+
+def test_gate_stops_at_its_floor(monkeypatch):
+    gate = AdaptiveGate(20)
+    clock = {"t": 0.0}
+    monkeypatch.setattr("zerospecter.core.net.time.monotonic", lambda: clock["t"])
+    for _ in range(60):
+        clock["t"] += 9.0
+        for _ in range(4):
+            gate.record_failure()
+    assert gate.limit >= gate.minimum
+    assert gate.shrinks <= gate.MAX_SHRINKS
 
 
 @pytest.mark.asyncio

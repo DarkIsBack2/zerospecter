@@ -79,6 +79,32 @@ def _format(rtype: str, rdata: Any) -> str:
     return str(rdata)
 
 
+def build_resolver(timeout: float = 4.0) -> ResolverLike:
+    """A dnspython resolver that works where there is no /etc/resolv.conf.
+
+    Android has no resolv.conf at all, so ``Resolver()`` raises
+    NoResolverConfiguration there and every DNS-backed check dies. Build from
+    discovered nameservers instead, and let the caller report a clean failure
+    when the host has none.
+    """
+    import dns.asyncresolver  # imported lazily so the tool runs without DNS deps
+
+    try:
+        resolver = dns.asyncresolver.Resolver()
+    except Exception:  # NoResolverConfiguration and friends
+        servers = discover_nameservers()
+        if not servers:
+            raise DnsUnavailable(
+                "no resolver configuration on this host and none could be discovered "
+                "(set ZEROSPECTER_DNS=1.1.1.1 to supply one)"
+            ) from None
+        resolver = dns.asyncresolver.Resolver(configure=False)
+        resolver.nameservers = servers
+    resolver.timeout = timeout
+    resolver.lifetime = timeout
+    return resolver
+
+
 class DnsEnumerator:
     def __init__(self, timeout: float = 5.0, resolver: ResolverLike | None = None) -> None:
         self.timeout = timeout
@@ -87,22 +113,7 @@ class DnsEnumerator:
     def _build_resolver(self) -> ResolverLike:
         if self._resolver is not None:
             return self._resolver
-        import dns.asyncresolver  # imported lazily so the tool runs without DNS deps
-
-        try:
-            resolver = dns.asyncresolver.Resolver()
-        except Exception:
-            # Termux/Android and minimal containers have no resolv.conf.
-            servers = discover_nameservers()
-            if not servers:
-                raise DnsUnavailable(
-                    "no resolver configuration and no nameserver could be discovered "
-                    "(set ZEROSPECTER_DNS=1.1.1.1 to supply one)"
-                ) from None
-            resolver = dns.asyncresolver.Resolver(configure=False)
-            resolver.nameservers = servers
-        resolver.timeout = self.timeout
-        resolver.lifetime = self.timeout
+        resolver = build_resolver(self.timeout)
         self._resolver = resolver
         return resolver
 
@@ -227,6 +238,11 @@ def discover_nameservers() -> list[str]:
             value = completed.stdout.strip()
             if value:
                 candidates.append(value)
+
+    if not candidates:
+        # Nothing on the host and no Android properties: last resort, a public
+        # resolver, so a phone without resolv.conf can still do DNS checks.
+        candidates.extend(["1.1.1.1", "8.8.8.8"])
 
     servers: list[str] = []
     for candidate in candidates:

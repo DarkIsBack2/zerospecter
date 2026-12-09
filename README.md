@@ -8,7 +8,7 @@
 1 390 catalogued probes · 28 sections · 49 checks · 10 modules · optional headless-Chromium rendering · one command.
 
 [![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-2.4.2-6f42c1)](https://github.com/AlmunharifHamoudi/)
+[![Version](https://img.shields.io/badge/version-2.4.3-6f42c1)](https://github.com/AlmunharifHamoudi/)
 [![Probes](https://img.shields.io/badge/probes-1%20390-ff6b6b)](zerospecter/arsenal/catalog.py)
 [![Checks](https://img.shields.io/badge/checks-49-0aa1dd)](COVERAGE.md)
 [![Tests](https://img.shields.io/badge/tests-380%20passing-2ea043)](tests/)

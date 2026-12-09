@@ -349,8 +349,10 @@ class AsyncHttpClient:
             )
             if result.error_kind in ("timeout", "network"):
                 if self.gate.record_failure():
+                    self.limiter.soften(0.8)
                     self.adaptations.append(
-                        f"concurrency lowered to {self.gate.limit} after repeated "
+                        f"concurrency lowered to {self.gate.limit} and rate to "
+                        f"{self.limiter.effective_rate:.0f}/s after repeated "
                         f"{'timeouts' if result.error_kind == 'timeout' else 'connection failures'}"
                     )
             elif not transient:
@@ -372,7 +374,10 @@ class AsyncHttpClient:
             # come back in lockstep and re-saturate the link.
             delay = self.config.retry_backoff * (2 ** (attempt - 1))
             delay *= random.uniform(0.6, 1.4)
-            await self.cancel.sleep(min(delay, 8.0))
+            # Once concurrency is already down to one or two, a long sleep only
+            # stretches the run: the queue pressure that justified it is gone.
+            cap = 3.0 if self.gate.limit <= 2 else 8.0
+            await self.cancel.sleep(min(delay, cap))
         final = last or HttpResult(url=url, error="request failed", error_kind="network")
         self._record(final)
         return final
@@ -469,14 +474,24 @@ class AdaptiveGate:
     clean answers, walk it back up one at a time.
     """
 
-    def __init__(self, limit: int, minimum: int = 1) -> None:
+    #: Seconds that must pass before another reduction, so one bad burst does
+    #: not walk the limit all the way down in a single minute.
+    SHRINK_COOLDOWN = 8.0
+    #: Reductions stop here: a run at concurrency 1 is barely a run.
+    MAX_SHRINKS = 3
+
+    def __init__(self, limit: int, minimum: int | None = None) -> None:
         self.base = max(1, int(limit))
         self.limit = self.base
-        self.minimum = max(1, min(minimum, self.base))
+        floor = minimum if minimum is not None else max(1, self.base // 4)
+        if self.base >= 4:
+            floor = max(2, floor)
+        self.minimum = max(1, min(floor, self.base))
         self.active = 0
         self.shrinks = 0
         self._streak = 0
         self._clean = 0
+        self._last_shrink = 0.0
         self._cond: asyncio.Condition | None = None
 
     def _condition(self) -> asyncio.Condition:
@@ -502,17 +517,25 @@ class AdaptiveGate:
         """Count a transient failure. True when the limit was just reduced."""
         self._streak += 1
         self._clean = 0
-        if self._streak >= 4 and self.limit > self.minimum:
-            self.limit = max(self.minimum, self.limit // 2)
+        if self._streak < 4:
+            return False
+        if self.limit <= self.minimum or self.shrinks >= self.MAX_SHRINKS:
             self._streak = 0
-            self.shrinks += 1
-            return True
-        return False
+            return False
+        now = time.monotonic()
+        if self._last_shrink and now - self._last_shrink < self.SHRINK_COOLDOWN:
+            self._streak = 0
+            return False
+        self.limit = max(self.minimum, self.limit // 2)
+        self._streak = 0
+        self.shrinks += 1
+        self._last_shrink = now
+        return True
 
     def record_success(self) -> None:
         self._streak = 0
         self._clean += 1
-        if self._clean >= 25 and self.limit < self.base:
+        if self._clean >= 12 and self.limit < self.base:
             self.limit += 1
             self._clean = 0
 
@@ -572,6 +595,12 @@ class RateLimiter:
         if self.rate < self.base_rate:
             self.rate = min(self.base_rate, self.rate * 1.05)
             self.capacity = max(1, int(round(self.rate)))
+
+    def soften(self, factor: float = 0.8, floor: float = 1.0) -> None:
+        """Trim the rate a little when the link starts dropping requests."""
+        self.rate = max(floor, self.rate * factor)
+        self.capacity = max(1, int(round(self.rate)))
+        self._tokens = min(self._tokens, float(self.capacity))
 
     def set_rate(self, rate: float) -> None:
         self.base_rate = max(0.1, float(rate))

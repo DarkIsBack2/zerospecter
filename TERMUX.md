@@ -101,6 +101,12 @@ python -c "import socket,ssl,time;h='example.com';[print(a[0].name,a[4][0]) for 
 If `AF_INET6` appears and a plain `ping6` to it goes nowhere, it is the network. A
 VPN or Private DNS on the phone can cause the same thing.
 
+**DNS checks say "cannot open /etc/resolv.conf".** Android has no resolv.conf. 2.4.3
+builds its resolver from `getprop net.dns1..4` and falls back to a public resolver
+only when nothing else exists, so the subdomain-takeover check runs on the phone.
+If it still cannot resolve it says so in the notes instead of failing silently.
+`ZEROSPECTER_DNS=1.1.1.1` forces a specific resolver.
+
 **Certificate errors on every request.** The phone has no trust store where OpenSSL
 looks. Install one: `pkg install ca-certificates`, or `pip install certifi`. The
 scanner now finds `$PREFIX/etc/tls/cert.pem` and certifi on its own.
