@@ -662,6 +662,23 @@ class OpenRedirectCheck(BaseCheck):
         return findings
 
 
+def _canary_in_url_attribute(body: str, canary: str) -> bool:
+    """True when the canary lands inside href/src/action, i.e. a real link."""
+    if not body:
+        return False
+    lowered = body.lower()
+    for attribute in ("href=", "src=", "action=", "content="):
+        start = 0
+        while True:
+            index = lowered.find(attribute, start)
+            if index == -1:
+                break
+            chunk = body[index : index + 400]
+            if canary in chunk:
+                return True
+            start = index + len(attribute)
+    return False
+
 @register
 class HostHeaderCheck(BaseCheck):
     meta = CheckMeta(
@@ -681,30 +698,47 @@ class HostHeaderCheck(BaseCheck):
         references=["https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/17-Testing_for_Host_Header_Injection"],
     )
 
+    #: Every header an application might trust to learn its own host name.
+    HOST_HEADERS: tuple[str, ...] = ("Host", "X-Forwarded-Host", "X-Forwarded-For-Host", "X-Host")
+
     async def run(self) -> list:
         findings = []
         endpoint = self.ctx.base_url
 
-        for header in ("X-Forwarded-Host", "X-Forwarded-For-Host"):
-            result = await self.get(endpoint, headers={header: CANARY_HOST})
+        for header in self.HOST_HEADERS:
+            result = await self.get(endpoint, headers={header: CANARY_HOST}, allow_redirects=False)
             if result is None or result.error:
                 continue
-            if CANARY_HOST in result.body or CANARY_HOST in result.header("location"):
-                findings.append(
-                    self.make_finding(
-                        title=f"{header} is reflected in the response",
-                        severity=Severity.MEDIUM,
-                        confidence=Confidence.HIGH,
-                        endpoint=result.final_url or endpoint,
-                        status_code=result.status,
-                        evidence=f"{header}: {CANARY_HOST} appears in the response output.",
-                        impact=(
-                            "Reflected forwarding headers enable cache poisoning and password "
-                            "reset link hijacking when the application builds absolute URLs."
-                        ),
-                    )
+            location = result.header("location") or ""
+            body = result.body or ""
+            in_location = CANARY_HOST in location
+            in_link = _canary_in_url_attribute(body, CANARY_HOST)
+            in_body = CANARY_HOST in body
+            if not (in_location or in_body):
+                continue
+            where = (
+                "in the Location header of the response"
+                if in_location
+                else ("in an absolute link in the page" if in_link else "in the response body")
+            )
+            findings.append(
+                self.make_finding(
+                    title=f"{header} header is trusted and echoed {where}",
+                    severity=Severity.HIGH if (in_location or in_link) else Severity.MEDIUM,
+                    confidence=Confidence.HIGH,
+                    endpoint=result.final_url or endpoint,
+                    status_code=result.status,
+                    evidence=(
+                        f"{header}: {CANARY_HOST} appears {where}"
+                        + (f" ({location[:120]})" if in_location else "")
+                    ),
+                    impact=(
+                        "A trusted host header lets an attacker poison cached pages and turn "
+                        "password-reset or login links into links to their own host."
+                    ),
                 )
-                break
+            )
+            break
 
         params = self.target_params[:3]
         for param in params:

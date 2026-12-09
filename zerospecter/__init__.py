@@ -21,7 +21,7 @@ __all__ = [
 ]
 
 TOOL_NAME = "ZeroSpecter"
-__version__ = "2.5.0"
+__version__ = "2.5.1"
 
 # Who maintains this build, and who wrote the tool it is based on. The upstream
 # credit is part of the MIT terms and never gets reworded or dropped.
